@@ -22,6 +22,11 @@ const overlayDisplays = (list) => (Array.isArray(list) ? list.map(overlayDisplay
 
 contextBridge.exposeInMainWorld('yrm', {
   platform: process.platform,
+  onWindowVisibility: (cb) => {
+    const fn = (_e, visible) => cb(!!visible);
+    ipcRenderer.on('app:window-visible', fn);
+    return () => ipcRenderer.removeListener('app:window-visible', fn);
+  },
   call: (method, ...args) => ipcRenderer.invoke('api:call', method, args),
   // Внешние источники: SoundCloud, Spotify, YouTube, тексты (src/main/sources.js).
   ext: (method, ...args) => ipcRenderer.invoke('ext:call', method, args),

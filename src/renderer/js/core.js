@@ -112,15 +112,29 @@
     // Офлайн: качество сохранённых копий (low | compact | high | lossless) и играть ли их при наличии сети.
     offlineQuality: 'compact',
     offlinePrefer: true,
+    // Анимации интерфейса (motion.js): off | calm | bouncy.
+    motion: 'bouncy',
+    // Интро при запуске (intro.js): ночное небо, звезда и цветок ReMusic.
+    intro: true,
   };
-  const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+  const clone = (v) => {
+    if (Array.isArray(v)) return v.map(clone);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)]));
+    return v;
+  };
   const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const parsedSettings = new Map();
   V.settings = {
     get(key) {
       try {
         const raw = localStorage.getItem(`yrm.${key}`);
         if (raw === null) return clone(DEFAULTS[key]);
-        const v = JSON.parse(raw);
+        let cached = parsedSettings.get(key);
+        if (!cached || cached.raw !== raw) {
+          cached = { raw, value: JSON.parse(raw) };
+          parsedSettings.set(key, cached);
+        }
+        const v = clone(cached.value);
         // Новые поля в объектных настройках получают значения по умолчанию.
         return isPlain(DEFAULTS[key]) && isPlain(v) ? { ...clone(DEFAULTS[key]), ...v } : v;
       } catch {

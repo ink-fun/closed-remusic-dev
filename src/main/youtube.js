@@ -13,6 +13,7 @@ const { BrowserWindow, session, ipcMain } = electron;
 const { YtWebEngine, PROBE_JS, parseState, probeVerdict } = require('./yt-web');
 const { chromeUA } = require('./spotify');
 const i18n = require('./i18n');
+const { idlePlayer } = require('./idle-player');
 
 const PARTITION = 'persist:yrm-youtube';
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -37,6 +38,7 @@ function createYouTube({ getMain, log, watchBase }) {
   let checkWin = null;
   let checkWait = null;
   let idleTimer = null;
+  const idle = idlePlayer(() => { if (engine.idleFor() > 0) destroyWin(); });
 
   const ses = () => session.fromPartition(PARTITION);
 
@@ -57,6 +59,7 @@ function createYouTube({ getMain, log, watchBase }) {
   // ---------- Скрытый плеер ----------
 
   function destroyWin() {
+    idle.cancel();
     const w = win;
     win = null;
     if (w && !w.isDestroyed()) w.destroy();
@@ -136,6 +139,7 @@ function createYouTube({ getMain, log, watchBase }) {
   async function command(cmd, args) {
     if (!CMDS.includes(cmd)) throw Object.assign(new Error(`Неизвестная команда: ${cmd}`), { code: 'bad-cmd' });
     const a = (Array.isArray(args) ? args : []).slice(0, 3).map((x) => (typeof x === 'number' || typeof x === 'boolean' ? x : String(x)));
+    idle.command(cmd);
     return engine.command(cmd, a);
   }
 
@@ -249,6 +253,7 @@ function createYouTube({ getMain, log, watchBase }) {
   }
 
   function destroy() {
+    idle.cancel();
     clearInterval(idleTimer);
     idleTimer = null;
     destroyWin();

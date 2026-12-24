@@ -451,7 +451,6 @@ body.rn-picking #main-screen, body.rn-picking #main-screen * { cursor: crosshair
   height: 130%;
   object-fit: cover;
   opacity: 0;
-  filter: blur(var(--fs-blur, 70px)) saturate(1.45) brightness(0.9);
   transition: opacity 1.1s ease;
   will-change: transform;
 }

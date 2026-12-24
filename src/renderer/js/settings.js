@@ -593,7 +593,8 @@
     return group('style', 'Стиль интерфейса',
       row('Язык', 'Язык интерфейса. На английском, польском и украинском тексты песен переводятся на него, на русском — можно показать латиницей', langControl()),
       row('Стиль', 'Меняет вид всего приложения. Можно переключаться сколько угодно — ничего не потеряется', styleCards(), { wide: true }),
-      row('Шрифт интерфейса', '«Как задумано стилем» — шрифт, с которым стиль выглядит лучше всего (если нет интернета — системный)', fontPicker('ui'), { wide: true }));
+      row('Шрифт интерфейса', '«Как задумано стилем» — шрифт, с которым стиль выглядит лучше всего (если нет интернета — системный)', fontPicker('ui'), { wide: true }),
+      V.intro ? V.intro.settingsRow(row) : null);
   }
 
   const MAIN_SWATCHES = ['#2b2140', '#1d2a44', '#173a33', '#3d1f2c', '#3a2a14', '#262626', '#0f0f14'];
@@ -621,7 +622,8 @@
         rows.push(row('Размытие', null, slider({ min: 0, max: 40, value: c.blur || 0, fmt: (v) => `${v} px`, onChange: (v) => put({ blur: v }), label: 'Размытие картинки' }), { sub: true }));
       }
       if (mode === 'cover') rows.push(row('Обложка трека', 'Фон — размытая обложка того, что играет сейчас', null, { sub: true }));
-      if (mode === 'color' || mode === 'image' || mode === 'cover') {
+      if (mode === 'anim' && V.livebg) rows.push(...V.livebg.settingsRows({ row, colorControl }));
+      if (mode === 'color' || mode === 'image' || mode === 'cover' || mode === 'anim') {
         rows.push(row('Затемнение', 'Чтобы текст хорошо читался', slider({ min: 0, max: 90, value: c.dim === undefined ? 30 : c.dim, fmt: (v) => `${v}%`, onChange: (v) => put({ dim: v }), label: 'Затемнение фона' }), { sub: true }));
       }
       if (mode === 'pulse') rows.push(...pulseRows());
@@ -629,7 +631,7 @@
     };
     render();
     const seg = C.segmented(V.look.MAIN_BG, cfg().mode || 'default', (v) => {
-      put({ mode: v });
+      put(v === 'anim' && V.livebg ? V.livebg.modePatch(cfg()) : { mode: v });
       render();
     }, 'Фон главного окна');
     seg.classList.add('main-bg-seg');
@@ -1152,7 +1154,8 @@
       mixRows(),
       ...karaokeRows(),
       ...(V.isAndroid ? [] : floatRows()),
-      ...renameRows());
+      ...renameRows(),
+      ...(V.motion ? V.motion.rows(row, C) : []));
   }
 
   function networkGroup(netCfg) {
