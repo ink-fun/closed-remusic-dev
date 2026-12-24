@@ -131,6 +131,8 @@
       this.station = null;
       this.shuffle = !!settings.get('shuffle');
       this.repeat = settings.get('repeat') || 'off';
+      // Временный повтор принадлежит текущему треку волны, не настройке плейлистов.
+      this._waveRepeatTrack = null;
       this.volume = clamp(settings.get('volume'));
       this.muted = !!settings.get('muted');
       this.current = null;
@@ -775,7 +777,7 @@
     /** Смешивание возможно: включено, есть граф Web Audio, играем через обычный <audio>, не повтор одного. */
     _canMix() {
       const f = this.mix || MIX_DEFAULT;
-      return !!(f.on && this.graph && !this.eqBroken && !this.external && this.repeat !== 'one' && !this.sleep);
+      return !!(f.on && this.graph && !this.eqBroken && !this.external && this.effectiveRepeat !== 'one' && !this.sleep);
     }
 
     /** Следующий трек очереди (для смешивания нужен известный следующий и рабочий поток). */
@@ -809,7 +811,7 @@
         // Диагностика: почему смешивание не сработало на этом треке (пишем в журнал раз на трек).
         if (this.mix && this.mix.on && this.current && !this.audio.paused && !this._mixLogged) {
           this._mixLogged = String(this.current.id);
-          const why = !this.graph ? 'нет Web Audio-графа' : this.eqBroken ? 'граф отключён (eqBroken)' : this.external ? 'скрытый плеер Spotify/YouTube' : this.repeat === 'one' ? 'повтор одного трека' : this.sleep ? 'таймер сна' : 'следующего трека в очереди нет';
+          const why = !this.graph ? 'нет Web Audio-графа' : this.eqBroken ? 'граф отключён (eqBroken)' : this.external ? 'скрытый плеер Spotify/YouTube' : this.effectiveRepeat === 'one' ? 'повтор одного трека' : this.sleep ? 'таймер сна' : 'следующего трека в очереди нет';
           window.yrm.reportError('mix', `не сработало на треке ${this.current.id}: ${why}`).catch(() => {});
         }
         return;
@@ -1398,6 +1400,7 @@
     async _loadCurrent() {
       const track = this.queue[this.order[this.pos]];
       if (!track) return;
+      if (track !== this.current) this._waveRepeatTrack = null;
       this._teardownKaraoke();
       if (this._mixJob) this._mixAbort();
       this._mixLogged = null;
@@ -1632,6 +1635,10 @@
 
     next(auto = false) {
       if (!this.queue.length) return;
+      if (this.station && this._waveRepeatTrack) {
+        this._waveRepeatTrack = null;
+        this._emitState();
+      }
       // Ручное переключение: играющий трек растворяется в ревербе, пока грузится следующий.
       if (!auto && !this._tail && !this.audio.paused) this._tailBegin('skip', 0.09);
       if (this.pos < this.order.length - 1) {
@@ -1733,9 +1740,18 @@
       this._emitState();
     }
 
+    get effectiveRepeat() {
+      return this.station
+        ? (this.current && this._waveRepeatTrack === this.current ? 'one' : 'off')
+        : this.repeat;
+    }
+
     cycleRepeat() {
       if (this.station) {
-        ui.toast('В режиме волны повтор недоступен');
+        this._waveRepeatTrack = this.effectiveRepeat === 'one' ? null : this.current;
+        // Уже подготовленное смешивание не должно увести с повторяемого трека.
+        if (this._mixJob) this._mixAbort();
+        this._emitState();
         return;
       }
       this.repeat = this.repeat === 'off' ? 'all' : this.repeat === 'all' ? 'one' : 'off';
@@ -1746,7 +1762,14 @@
     _onEnded() {
       // «Смешивание треков»: следующий уже играет — просто становимся им.
       if (this._mixJob && this._mixJob.active) { this._mixPromote(); return; }
-      if (this.repeat === 'one' && !this.station) {
+      if (this.station && this.effectiveRepeat === 'one') {
+        // Тот же поток и сеанс: не двигаем очередь и не отправляем skip/trackStarted в ротор.
+        this._tailRelease(0.5);
+        this.seek(0);
+        this._playAudio();
+        return;
+      }
+      if (this.effectiveRepeat === 'one') {
         this._finishSession(true);
         this._tailRelease(0.5);
         this.seek(0);
@@ -1925,6 +1948,7 @@
 
     _playStation(st, tracks) {
       this.station = st;
+      this._waveRepeatTrack = null;
       this.queue = tracks;
       this.order = tracks.map((_, i) => i);
       this.pos = 0;
@@ -2091,6 +2115,7 @@
       this._stationReq++;
       if (!this.station) return;
       this.station = null;
+      this._waveRepeatTrack = null;
       bus.emit('player:station', null);
     }
 

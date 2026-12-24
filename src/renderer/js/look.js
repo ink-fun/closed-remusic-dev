@@ -343,6 +343,7 @@
     ['image', 'Своя картинка'],
     ['cover', 'Обложка трека'],
     ['pulse', 'Пульсация'],
+    ['anim', 'Живой'], // js/livebg.js
   ];
   const bg = { layer: null, fill: null, image: null, cover: null, dim: null };
   let detachPulse = null;
@@ -401,7 +402,9 @@
       if (seq !== bgSeq) return;
       bg.image.style.backgroundImage = url ? `url("${url}")` : '';
       body.classList.toggle('bg-missing', !url);
+      V.glass.panels(bg.layer, url, blur);
     } else {
+      V.glass.panels(bg.layer, '');
       bg.image.style.backgroundImage = '';
       body.classList.remove('bg-missing');
     }

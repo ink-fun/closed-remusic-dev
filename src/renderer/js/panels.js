@@ -591,12 +591,13 @@
       play.classList.toggle('loading', !!p.loading);
       const st = !!p.station;
       shuffle.disabled = st;
-      repeat.disabled = st;
+      repeat.disabled = false;
       shuffle.classList.toggle('active', p.shuffle && !st);
       shuffle.setAttribute('aria-pressed', String(p.shuffle && !st));
-      ui.setIcon(repeat, p.repeat === 'one' ? 'repeatOne' : 'repeat', 20);
-      repeat.classList.toggle('active', p.repeat !== 'off' && !st);
-      repeat.title = REPEAT_LABELS[p.repeat] || 'Повтор';
+      ui.setIcon(repeat, p.effectiveRepeat === 'one' ? 'repeatOne' : 'repeat', 20);
+      repeat.classList.toggle('active', p.effectiveRepeat !== 'off');
+      repeat.setAttribute('aria-pressed', String(p.effectiveRepeat !== 'off'));
+      repeat.title = REPEAT_LABELS[p.effectiveRepeat] || 'Повтор';
       repeat.setAttribute('aria-label', repeat.title);
       prev.disabled = !p.current;
       next.disabled = !p.current;

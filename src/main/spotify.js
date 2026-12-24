@@ -15,6 +15,7 @@ const electron = require('electron');
 const { BrowserWindow, session, ipcMain, webFrameMain } = electron;
 const path = require('path');
 const i18n = require('./i18n');
+const { idlePlayer } = require('./idle-player');
 
 const PARTITION = 'persist:spotify';
 const LOGIN_URL = 'https://accounts.spotify.com/ru/login?continue=https%3A%2F%2Fopen.spotify.com%2F';
@@ -72,6 +73,7 @@ function createSpotify({ getMain, log }) {
   let engineWait = null;
   let engineResolve = null;
   let volume = 1;
+  const idle = idlePlayer(() => destroyEngine());
 
   const ses = () => session.fromPartition(PARTITION);
 
@@ -214,6 +216,7 @@ function createSpotify({ getMain, log }) {
   // ---------- Плеер ----------
 
   function destroyEngine() {
+    idle.cancel();
     if (engine && !engine.isDestroyed()) engine.destroy();
     engine = null;
     engineWait = null;
@@ -301,6 +304,7 @@ function createSpotify({ getMain, log }) {
     if (cmd === 'load' && !/^spotify:track:[A-Za-z0-9]{22}$/.test(String(a[0] || ''))) {
       throw Object.assign(new Error('Неверный трек Spotify'), { code: 'bad-uri' });
     }
+    idle.command(cmd);
     await ensureEngine();
     if (!engine || engine.isDestroyed()) return false;
     engine.webContents.send('spotify:cmd', cmd, a.slice(0, 3).map((x) => (typeof x === 'number' || typeof x === 'boolean' ? x : String(x))));

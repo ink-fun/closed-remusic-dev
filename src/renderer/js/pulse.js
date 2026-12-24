@@ -278,18 +278,19 @@
     kick();
   }
   function syncBeat() {
-    const want = targets.size > 0 && source === 'bass' && !!V.beat && !document.hidden; // свернули окно — не считаем
+    const want = targets.size > 0 && source === 'bass' && !!V.beat && !hidden(); // свернули окно — не считаем
     if (want && !beatOff) beatOff = V.beat.on(onBeat);
     else if (!want && beatOff) {
       beatOff();
       beatOff = null;
     }
   }
+  const hidden = () => V.perf ? V.perf.hidden : document.hidden;
   const beatMode = () => !!(beatOff && V.beat.active());
 
   function frame(now) {
     raf = 0;
-    if (!targets.size) return;
+    if (!targets.size || hidden()) return;
     const dt = s.t ? clamp((now - s.t) / 1000, 0.001, 0.1) : 1 / 60;
     s.t = now;
     const p = V.player;
@@ -340,7 +341,7 @@
   }
 
   function kick() {
-    if (targets.size && !raf && !document.hidden) raf = requestAnimationFrame(frame);
+    if (targets.size && !raf && !hidden()) raf = requestAnimationFrame(frame);
   }
 
   /** Короткая вспышка — чтобы сразу увидеть выбранный цвет, даже когда музыка на паузе. */
@@ -397,16 +398,18 @@
     refreshCoverColor();
     kick();
   });
-  document.addEventListener('visibilitychange', () => {
+  const visibility = () => {
     syncBeat();
-    if (document.hidden && raf) {
+    if (hidden() && raf) {
       cancelAnimationFrame(raf);
       raf = 0;
       s.t = 0;
     } else {
       kick();
     }
-  });
+  };
+  document.addEventListener('visibilitychange', visibility);
+  bus.on('perf:visibility', visibility);
 
   V.pulse = {
     PALETTE,

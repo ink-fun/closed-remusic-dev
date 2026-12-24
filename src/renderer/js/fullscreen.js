@@ -45,16 +45,21 @@
   function build() {
     r.fill = h('div', { class: 'fs-bg-fill' });
     r.image = h('div', { class: 'fs-bg-image' });
-    r.covers = [0, 1].map(() => {
-      const img = h('img', { class: 'fs-bg-cover', alt: '', draggable: 'false', decoding: 'async' });
+    // Обложка на фоне медленно плывёт. Размываем её один раз в холст (glass.js): CSS-фильтр на движущемся
+    // слое пересчитывался каждый кадр и съедал три кадра из четырёх.
+    r.covers = [0, 1].map((i) => {
+      const c = h('canvas', { class: 'fs-bg-cover', width: 1, height: 1 });
+      const img = new Image();
+      img.decoding = 'async';
       img.addEventListener('load', () => {
-        if (img.dataset.want !== img.dataset.src) return;
-        const other = r.covers[img === r.covers[0] ? 1 : 0];
-        img.classList.add('show');
-        other.classList.remove('show');
-        front = img === r.covers[0] ? 0 : 1;
+        if (c.dataset.want !== c.dataset.src) return;
+        softCover(c);
+        c.classList.add('show');
+        r.covers[i ? 0 : 1].classList.remove('show');
+        front = i;
       });
-      return img;
+      c.img = img;
+      return c;
     });
     r.pulse = h('div', { class: 'fs-pulse' });
     r.video = h('video', { class: 'fs-bg-video', loop: true, playsinline: true, preload: 'auto', disablepictureinpicture: true, disableremoteplayback: true, 'aria-hidden': 'true' });
@@ -175,6 +180,7 @@
     st.setProperty('--fs-weight', String(clamp(num(c.weight, 800), 300, 900)));
     st.setProperty('--fs-blur', `${clamp(num(c.blur, 70), 0, 140)}px`);
     st.setProperty('--fs-dim', String(clamp(num(c.dim, 45), 0, 90) / 100));
+    softCovers();
     st.setProperty('--fs-video-op', String(clamp(num(c.videoOpacity, 55), 10, 100) / 100));
     const videoOn = c.video !== false;
     r.videoBtn.classList.toggle('active', videoOn);
@@ -238,9 +244,17 @@
       return;
     }
     nxt.dataset.src = url;
-    nxt.src = url;
-    if (nxt.complete && nxt.naturalWidth) nxt.dispatchEvent(new Event('load'));
+    nxt.img.src = url;
   }
+
+  function softCover(c) {
+    // 1.3 — обложка на 30% больше окна (.fs-bg-cover в features.css).
+    V.glass.soft(c, c.img, { blur: clamp(num(cfg().blur, 70), 0, 140), extra: 'saturate(1.45) brightness(0.9)', box: [innerWidth * 1.3, innerHeight * 1.3] });
+  }
+  const softCovers = ui.debounce(() => {
+    if (isOpen) r.covers.filter((c) => c.classList.contains('show')).forEach(softCover);
+  }, 200);
+  window.addEventListener('resize', softCovers);
 
   // ---------- Видео исполнителя на фоне ----------
 
@@ -425,11 +439,12 @@
     r.play.classList.toggle('loading', !!p.loading);
     const st = !!p.station;
     r.shuffle.disabled = st;
-    r.repeat.disabled = st;
+    r.repeat.disabled = false;
     r.shuffle.classList.toggle('active', p.shuffle && !st);
-    ui.setIcon(r.repeat, p.repeat === 'one' ? 'repeatOne' : 'repeat', 22);
-    r.repeat.classList.toggle('active', p.repeat !== 'off' && !st);
-    r.repeat.title = REPEAT_LABELS[p.repeat] || 'Повтор';
+    ui.setIcon(r.repeat, p.effectiveRepeat === 'one' ? 'repeatOne' : 'repeat', 22);
+    r.repeat.classList.toggle('active', p.effectiveRepeat !== 'off');
+    r.repeat.setAttribute('aria-pressed', String(p.effectiveRepeat !== 'off'));
+    r.repeat.title = REPEAT_LABELS[p.effectiveRepeat] || 'Повтор';
     r.repeat.setAttribute('aria-label', r.repeat.title);
     el.classList.toggle('paused', !playing);
     playVideo();

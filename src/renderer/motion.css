@@ -1,0 +1,121 @@
+/*
+ * Анимации интерфейса — бета (js/motion.js, Настройки → Бета-функции → «Анимации»).
+ * body.mo-on + mo-calm («Плавные») или mo-bouncy («Игривые»). Без классов — интерфейс как раньше.
+ * Только transform и opacity, всё одноразовое: когда интерфейс стоит, ничего не крутится.
+ * Появление разделов, карточек и строк — только пока #content.mo-enter (его держит motion.js сразу после перехода),
+ * поэтому живые перерисовки (очередь, «играет сейчас») не мигают.
+ */
+
+body.mo-calm {
+  --mo-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mo-pop: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mo-dur: 340ms;
+  --mo-fade: 220ms;
+  --mo-step: 18ms;
+  --mo-item: translateY(10px);
+  --mo-page: translateY(8px);
+  --mo-modal: translateY(14px) scale(0.985);
+  --mo-menu: translateY(-4px) scale(0.985);
+  --mo-panel: translateX(18px);
+}
+body.mo-bouncy {
+  --mo-ease: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --mo-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --mo-dur: 560ms;
+  --mo-fade: 150ms;
+  --mo-step: 26ms;
+  --mo-item: translateY(22px) scale(0.92);
+  --mo-page: translateX(calc(var(--mo-dir, 1) * 26px));
+  --mo-modal: translateY(26px) scale(0.86);
+  --mo-menu: scale(0.82);
+  --mo-panel: translateX(56px) scale(0.97);
+}
+/* Настоящая пружина: чуть перелетает и возвращается. Старый WebView без linear() берёт cubic-bezier выше. */
+@supports (animation-timing-function: linear(0, 1)) {
+  body.mo-bouncy {
+    --mo-ease: linear(0, 0.044, 0.153, 0.297, 0.452, 0.602, 0.736, 0.848, 0.937, 1.001, 1.045, 1.071, 1.082, 1.083, 1.077, 1.066, 1.053, 1.041, 1.028, 1.018, 1.009, 1.003, 0.998, 0.995, 0.994, 0.993, 0.993, 0.994, 1);
+    --mo-pop: linear(0, 0.068, 0.232, 0.439, 0.651, 0.838, 0.984, 1.085, 1.142, 1.163, 1.156, 1.131, 1.098, 1.064, 1.032, 1.007, 0.989, 0.978, 0.974, 0.974, 0.978, 0.983, 0.989, 0.994, 0.998, 1.001, 1.003, 1.004, 1);
+  }
+}
+
+@keyframes mo-fade { from { opacity: 0; } }
+@keyframes mo-item { from { transform: var(--mo-item); } }
+@keyframes mo-page { from { transform: var(--mo-page); } }
+@keyframes mo-modal { from { transform: var(--mo-modal); } }
+@keyframes mo-menu { from { transform: var(--mo-menu); } }
+@keyframes mo-panel { from { transform: var(--mo-panel); } }
+@keyframes mo-menu-item { from { opacity: 0; transform: translateX(-8px); } }
+
+/* ---------- Переход между разделами ---------- */
+body.mo-on #content.mo-enter > .view-root > :not(.state-loading) {
+  animation: mo-fade var(--mo-fade) ease-out both, mo-page var(--mo-dur) var(--mo-ease) both;
+}
+
+/* ---------- Карточки, строки, секции: появляются волной ---------- */
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(-n+24),
+body.mo-on #content.mo-enter :is(.sun-hero, .home-head, .view-head) {
+  animation: mo-fade var(--mo-fade) ease-out both, mo-item var(--mo-dur) var(--mo-ease) both;
+  animation-delay: calc(var(--mo-i, 0) * var(--mo-step) + var(--mo-d, 0ms));
+}
+body.mo-on #content.mo-enter .sun-hero { --mo-d: 40ms; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(2) { --mo-i: 1; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(3) { --mo-i: 2; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(4) { --mo-i: 3; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(5) { --mo-i: 4; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(6) { --mo-i: 5; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(7) { --mo-i: 6; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(8) { --mo-i: 7; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(9) { --mo-i: 8; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(10) { --mo-i: 9; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(11) { --mo-i: 10; }
+body.mo-on #content.mo-enter :is(.grid, .shelf, .track-list, .home-sections, .set-body, .chips) > :nth-child(n+12) { --mo-i: 11; }
+
+/* В полках со scroll-snap левый край карточки — точка привязки. Если масштаб его двигает, браузер подкручивает
+   полку каждый кадр: карточки дрожат, а событие scroll закрывает только что открытое меню. Растём от левого края. */
+body.mo-on #content.mo-enter .shelf > * { transform-origin: 0 50%; }
+
+/* Карточка чуть приподнимается под курсором (только «Игривые»). */
+body.mo-bouncy .card-cover { transition: transform 0.45s var(--mo-pop); }
+body.mo-bouncy .card:hover .card-cover { transform: translateY(-4px); }
+body.mo-bouncy .card:active .card-cover { transform: translateY(-1px) scale(0.98); transition-duration: 0.12s; }
+
+/* ---------- Меню и диалоги ---------- */
+body.mo-on .modal-backdrop { animation: mo-fade 0.18s ease-out both; }
+body.mo-on .modal { animation: mo-fade var(--mo-fade) ease-out both, mo-modal var(--mo-dur) var(--mo-ease) both; }
+body.mo-on .menu { transform-origin: top left; animation: mo-fade 0.14s ease-out both, mo-menu calc(var(--mo-dur) * 0.8) var(--mo-ease) both; }
+body.mo-bouncy .menu > :nth-child(-n+12) { animation: mo-menu-item 0.32s var(--mo-ease) both; }
+body.mo-bouncy .menu > :nth-child(2) { animation-delay: 14ms; }
+body.mo-bouncy .menu > :nth-child(3) { animation-delay: 28ms; }
+body.mo-bouncy .menu > :nth-child(4) { animation-delay: 42ms; }
+body.mo-bouncy .menu > :nth-child(5) { animation-delay: 56ms; }
+body.mo-bouncy .menu > :nth-child(6) { animation-delay: 70ms; }
+body.mo-bouncy .menu > :nth-child(n+7) { animation-delay: 84ms; }
+
+/* ---------- Панель справа (очередь и текст) ---------- */
+body.mo-on #side-panel:not([hidden]) { animation: mo-fade var(--mo-fade) ease-out both, mo-panel var(--mo-dur) var(--mo-ease) both; }
+
+/* Нажатие на кнопки плеера пружинит (обычное сжатие 0.94 уже есть в styles.css). */
+body.mo-bouncy .icon-btn { transition: background 0.15s, color 0.15s, transform 0.4s var(--mo-pop), opacity 0.15s; }
+body.mo-bouncy .icon-btn:active:not(:disabled) { transform: scale(0.88); transition-duration: 0.15s, 0.15s, 0.08s, 0.15s; }
+
+/* Уходящий диалог, меню или панель: уже убраны из интерфейса, только доигрывают исчезновение. */
+.mo-ghost, .mo-ghost * { pointer-events: none !important; animation: none !important; transition: none !important; }
+
+/* Лепестки на «Мне нравится» — цветок ReMusic. */
+.mo-burst { position: fixed; z-index: 95; width: 0; height: 0; pointer-events: none; }
+.mo-petal {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffd3e8, #f2a6cc 55%, #ce78a9);
+  opacity: 0;
+}
+.mo-petal.mo-soft { background: #f7c6de; }
+.mo-petal.mo-dot { left: -2.5px; top: -2.5px; width: 5px; height: 5px; background: #fff3f9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mo-burst { display: none; }
+}

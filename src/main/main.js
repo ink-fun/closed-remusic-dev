@@ -328,6 +328,13 @@ function createWindow() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveBounds, 600);
   };
+  // Chromium может оставить visibilityState=visible после сворачивания (Linux,
+  // вспомогательные окна). Отдельный сигнал только для эффектов главного окна.
+  const visibility = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app:window-visible', mainWindow.isVisible() && !mainWindow.isMinimized());
+  };
+  for (const ev of ['minimize', 'restore', 'show', 'hide']) mainWindow.on(ev, visibility);
+  mainWindow.webContents.on('did-finish-load', visibility);
   mainWindow.on('resize', scheduleSave);
   mainWindow.on('move', scheduleSave);
   // «Летающий текст» поднимается над плеером, пока окно приложения в фокусе и закрывает угол экрана.

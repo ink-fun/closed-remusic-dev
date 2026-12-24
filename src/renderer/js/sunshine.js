@@ -143,7 +143,7 @@
     };
     bus.on('player:time', paint);
     setInterval(() => {
-      if (isOn() && !p.paused) paint();
+      if (isOn() && !p.paused && !(V.perf && V.perf.hidden) && player.isConnected) paint();
     }, 500);
     // Перемотка по кольцу: угол от верхней точки по часовой стрелке.
     const seekAt = (e) => {
@@ -165,7 +165,7 @@
       }
     }, true);
 
-    // Кнопки, которые в Sunshine стоят рядом с «пуском»: добавить в плейлист и подменить трек.
+    // Действия над треком: плейлист справа, подмена рядом с меню слева.
     const controls = player.querySelector('.pb-controls');
     const addBtn = ui.iconButton('queueAdd', 'Добавить в плейлист', (e) => {
       if (p.current && V.C && V.C.playlistSubmenu && !p.current.external) ui.menu(e.currentTarget, V.C.playlistSubmenu(p.current));
@@ -182,18 +182,30 @@
       if (!controls) return;
       if (isOn()) {
         const like = player.querySelector('.pb-like');
-        const shuffle = player.querySelector('.pb-shuffle');
-        controls.prepend(...[like, addBtn, editBtn, shuffle].filter(Boolean));
+        const left = player.querySelector('.pb-left');
+        if (V.isAndroid && matchMedia('(max-width: 900px)').matches) {
+          // Телефонный мини-плеер сохраняет собственный компактный порядок.
+          const shuffle = player.querySelector('.pb-shuffle');
+          controls.prepend(...[like, addBtn, editBtn, shuffle].filter(Boolean));
+        } else {
+          right.prepend(...[viz, like, addBtn].filter(Boolean));
+          if (left) left.append(editBtn);
+        }
+      } else {
+        // Убираем Sunshine-действия из общей раскладки других стилей.
+        addBtn.remove();
+        editBtn.remove();
       }
     };
     arrange();
     bus.on('look:style', () => setTimeout(arrange, 0));
+    if (V.isAndroid) matchMedia('(max-width: 900px)').addEventListener('change', arrange);
     let raf = 0;
     const bars = [...viz.children];
     const freq = new Uint8Array(256);
     const loop = () => {
       raf = 0;
-      if (!isOn() || p.paused) {
+      if (!viz.isConnected || !isOn() || p.paused || (V.perf && V.perf.hidden)) {
         bars.forEach((b) => { b.style.transform = 'scaleY(0.18)'; });
         return;
       }
@@ -211,12 +223,18 @@
       } else {
         viz.classList.add('idle');
       }
-      raf = requestAnimationFrame(loop);
+      // Без анализатора полоски анимирует CSS — JS-цикл не нужен.
+      if (an) raf = requestAnimationFrame(loop);
     };
     const kick = () => {
-      if (!raf && isOn()) raf = requestAnimationFrame(loop);
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      if (p.paused) bars.forEach((b) => { b.style.transform = 'scaleY(0.18)'; });
+      if (viz.isConnected && isOn() && !p.paused && !(V.perf && V.perf.hidden)) raf = requestAnimationFrame(loop);
     };
     bus.on('player:state', kick);
+    bus.on('player:graph', kick);
+    bus.on('perf:visibility', kick);
     bus.on('look:style', kick);
     kick();
   }

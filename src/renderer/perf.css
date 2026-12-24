@@ -1,0 +1,19 @@
+/*
+ * Эти фоны уже плавные: градиенты Sunshine и пульсации, сплошной цвет, обложка с blur(70px).
+ * Размытие ещё раз под каждой панелью на глаз ничего не меняло, но считалось на каждом кадре.
+ * Прозрачность, тени, скругления, цвет обложки и сама пульсация сохранены.
+ * Своя картинка: стекло посчитано один раз (glass.js). Живые фоны — livebg.css.
+ */
+body.style-sunshine:is([data-bg="default"], [data-bg="color"], [data-bg="cover"], [data-bg="pulse"], .glass-baked)
+  :is(.content, .side-panel, .sun-rail, .player, .tb-search) {
+  backdrop-filter: none;
+}
+#bg-layer > .bg-glass { width: 100%; height: 100%; object-fit: cover; }
+body:not(.style-sunshine) .bg-glass { display: none; }
+
+/* Не меняем часы или состояние аудио — останавливаем только CSS-движение. */
+body.perf-hidden *,
+body.perf-hidden *::before,
+body.perf-hidden *::after {
+  animation-play-state: paused !important;
+}

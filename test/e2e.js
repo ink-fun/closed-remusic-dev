@@ -38,7 +38,7 @@ const MOCK_ENV = {
 async function launch(profile, env = {}) {
   const app = await electron.launch({
     executablePath: ELECTRON,
-    args: ['--no-sandbox', '--disable-dev-shm-usage', ROOT],
+    args: ['--no-sandbox', '--disable-dev-shm-usage', ...(process.env.YRM_TEST_ARGS || '').split(' ').filter(Boolean), ROOT],
     cwd: ROOT,
     env: {
       ...process.env,
@@ -130,7 +130,7 @@ async function scenarioMain() {
     await shot(page, '01c-network');
     note(/логином и паролем/.test(proxyErr), `прокси с паролем отклонён: «${proxyErr}»`);
     await page.locator('.modal').getByLabel('Напрямую, без прокси').check();
-    await page.locator('.modal .net-doh').click();
+    await page.locator('.modal .net-doh:not(.net-ya-only)').click();
     await page.locator('.modal').getByRole('button', { name: 'Сохранить и проверить' }).click();
     await page.waitForSelector('.modal .diag-verdict.ok', { timeout: 15000 });
     await page.keyboard.press('Escape');
@@ -144,7 +144,7 @@ async function scenarioMain() {
     }));
     note(saved.mode === 'direct' && !saved.doh, `режим «Напрямую» и выключенный DNS сохранены (${saved.mode}, ${saved.doh})`);
     await page.locator('.modal').getByLabel('Как в системе').check();
-    await page.locator('.modal .net-doh').click();
+    await page.locator('.modal .net-doh:not(.net-ya-only)').click();
     await page.locator('.modal').getByRole('button', { name: 'Сохранить и проверить' }).click();
     await page.waitForSelector('.modal .diag-verdict.ok', { timeout: 15000 });
     await page.keyboard.press('Escape');
@@ -2141,10 +2141,165 @@ async function scenarioOffline() {
   }
 }
 
+// Живые фоны (js/livebg.js): выбор в настройках, остановка, когда фон не виден, и освобождение холста.
+// Без GPU WebGL обычно нет — тогда проверяется тихая замена (body.anim-fallback). С программным WebGL:
+// YRM_TEST_ARGS="--use-gl=angle --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --ignore-gpu-blocklist --disable-gpu-sandbox"
+// (и libEGL.so / libGLESv2.so рядом с electron, если их нет в сборке).
+async function scenarioLiveBg() {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'yrm-livebg-'));
+  const { app, page, consoleErrors } = await launch(profile);
+  const stats = () => page.evaluate(() => window.V.livebg.stats());
+  try {
+    await loginWithToken(page, 'mock-token');
+    await page.waitForSelector('#main-screen:not([hidden])', { timeout: 15000 });
+    await page.waitForSelector('.wave-play', { timeout: 10000 });
+    await page.click('.wave-play'); // полноэкранный плеер открывается только с музыкой
+    await waitPlaying(page);
+    await page.evaluate(() => window.V.settings.set('uiStyle', 'sunshine'));
+    await go(page, '/settings', '#set-main .main-bg-seg');
+    await page.locator('#set-main .main-bg-seg button', { hasText: 'Живой' }).click();
+    await page.waitForSelector('#set-main .lbg-tile', { timeout: 5000 });
+    const tiles = await page.locator('#set-main .lbg-tile').count();
+    let cfg = await page.evaluate(() => window.V.settings.get('mainBg'));
+    note(tiles === 5 && cfg.mode === 'anim' && cfg.anim === 'topo', `живой фон: 5 рисунков в настройках (${tiles}), выбран «Рельеф» (${cfg.mode}/${cfg.anim}), цвет ${cfg.color}`);
+    await page.locator('#set-main .lbg-tile', { hasText: 'Ночь' }).click();
+    await page.locator('#set-main .set-swatch[data-color="#6fb7ff"]').click();
+    await page.waitForTimeout(300);
+    cfg = await page.evaluate(() => window.V.settings.get('mainBg'));
+    const pics = await page.$$eval('#set-main .lbg-tile img', (l) => l.filter((i) => i.src.startsWith('data:image')).length);
+    note(cfg.anim === 'night' && cfg.color === '#6fb7ff', `живой фон: выбор рисунка и цвета сохраняется (${cfg.anim}, ${cfg.color}), превью: ${pics}`);
+    await go(page, '/', '.view-home');
+    await page.waitForTimeout(800);
+    let s = await stats();
+    if (s.gl) {
+      const f0 = s.frames;
+      await page.waitForTimeout(1000);
+      s = await stats();
+      note(s.on && s.running && s.frames > f0 + 10 && s.width * s.height <= 600000, `живой фон: рисуется (${s.frames - f0} кадров/с, холст ${s.width}×${s.height})`);
+      await page.evaluate(() => window.V.fullscreen.open());
+      await page.waitForTimeout(400);
+      const fsStop = await stats();
+      await page.evaluate(() => window.V.fullscreen.close());
+      await page.waitForTimeout(400);
+      const fsBack = await stats();
+      note(!fsStop.running && fsBack.running, `живой фон: стоит, пока открыт полноэкранный плеер (${fsStop.running} → ${fsBack.running})`);
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].hide());
+      await page.waitForTimeout(800);
+      const h1 = await stats();
+      await page.waitForTimeout(1000);
+      const h2 = await stats();
+      const hidden = await page.evaluate(() => document.hidden);
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
+      await page.waitForTimeout(800);
+      note(h2.frames - h1.frames <= 1, `живой фон: окно скрыто — кадров нет (hidden=${hidden}, ${h2.frames - h1.frames} кадров за 1 с)`);
+    } else {
+      note(await page.evaluate(() => document.body.classList.contains('anim-fallback')), 'живой фон: без WebGL — тихая замена тёмным фоном');
+    }
+    await page.evaluate(() => window.V.settings.patch('mainBg', { mode: 'default' }));
+    await page.waitForTimeout(300);
+    s = await stats();
+    const left = await page.locator('canvas.bg-anim').count();
+    note(!s.on && !s.running && left === 0, `живой фон: при смене фона холст удалён (${left}), цикл остановлен`);
+    for (const st of ['spotify', 'yandex', 'aurora']) {
+      await page.evaluate((x) => { window.V.settings.set('uiStyle', x); window.V.settings.patch('mainBg', { mode: 'anim', anim: 'petals' }); }, st);
+      await page.waitForTimeout(500);
+      await shot(page, `livebg-${st}`);
+    }
+    const errs = consoleErrors.filter((e) => !/net::ERR|Failed to load resource|GL Driver Message/.test(e));
+    note(errs.length === 0, `живой фон: ошибки консоли: ${errs.length ? errs.slice(0, 4).join(' || ') : 'нет'}`);
+  } catch (e) {
+    note(false, `живой фон: ${String(e.message).split('\n')[0]}`);
+    await shot(page, '90-fail-livebg').catch(() => {});
+  } finally {
+    await app.close().catch(() => {});
+  }
+}
+
+// ---------- Сценарий: интро при запуске (intro.js) ----------
+
+async function scenarioIntro() {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'yrm-intro-'));
+  const { app, page, consoleErrors } = await launch(profile);
+  const gone = () => page.waitForFunction(() => !document.getElementById('intro') && !document.body.classList.contains('intro-on'), null, { timeout: 2500 });
+  try {
+    await loginWithToken(page, 'mock-token');
+    await page.waitForSelector('#main-screen:not([hidden])', { timeout: 15000 });
+    note(!(await page.$('#intro')), 'интро: под автотестом (navigator.webdriver) само не запускается');
+    await go(page, '/settings?section=style', '.view-settings');
+    const row = page.locator('.setting-row', { hasText: 'Интро при запуске' });
+    const on = await row.locator('input[role="switch"]').isChecked();
+    note(on && (await page.evaluate(() => window.V.settings.get('intro'))) === true, 'интро: в настройках есть переключатель, по умолчанию включено');
+    await row.scrollIntoViewIfNeeded();
+    await shot(page, '70-intro-settings');
+
+    // «Посмотреть» → клавиша пропускает
+    await row.getByRole('button', { name: 'Посмотреть' }).click();
+    await page.waitForSelector('#intro canvas', { timeout: 3000 });
+    await page.waitForTimeout(1500);
+    await shot(page, '71-intro-playing');
+    const playing = await page.evaluate(() => window.V.intro.playing() && document.body.classList.contains('intro-on'));
+    await page.keyboard.press('Space');
+    await gone();
+    const after = await page.evaluate(() => ({ route: location.hash, paused: window.V.player.audio.paused, op: document.getElementById('main-screen').style.opacity, sc: document.getElementById('main-screen').style.scale, settings: !!document.querySelector('.view-settings') }));
+    note(playing && after.settings && !after.op && !after.sc, `интро: «Посмотреть» запускает, клавиша плавно пропускает и возвращает настройки (стили сброшены: «${after.op}» «${after.sc}»)`);
+
+    // клик тоже пропускает и не нажимает ничего под заставкой
+    await page.evaluate(() => { window.V.intro.play(); });
+    await page.waitForSelector('#intro canvas', { timeout: 3000 });
+    await page.waitForTimeout(600);
+    const before = await page.evaluate(() => location.href);
+    await page.mouse.click(640, 400);
+    await gone();
+    note((await page.evaluate(() => location.href)) === before, 'интро: клик пропускает заставку и не попадает в интерфейс под ней');
+
+    // целиком: доигрывает и убирает всё за собой
+    const t0 = Date.now();
+    const done = await page.evaluate(() => window.V.intro.play().then(() => ({ intro: !!document.getElementById('intro'), canvases: document.querySelectorAll('.intro-canvas').length, playing: window.V.intro.playing() })));
+    const secs = (Date.now() - t0) / 1000;
+    note(!done.intro && !done.canvases && !done.playing && secs > 8 && secs < 20, `интро: доигрывает целиком за ${secs.toFixed(1)} с и удаляет всё созданное`);
+
+    // выключатель
+    await row.locator('.switch').click();
+    const off = await page.evaluate(() => window.V.settings.get('intro'));
+    await row.locator('.switch').click();
+    note(off === false && (await page.evaluate(() => window.V.settings.get('intro'))) === true, 'интро: переключатель выключает и включает');
+
+    // при запуске (как у человека): играет, пока под ним загружается приложение; клавиша пропускает
+    await app.context().addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+    await page.reload();
+    await page.waitForSelector('#intro canvas', { timeout: 5000 });
+    await page.waitForSelector('#main-screen:not([hidden])', { timeout: 15000 });
+    const under = await page.evaluate(() => window.V.intro.playing());
+    await shot(page, '72-intro-launch');
+    await page.keyboard.press('Enter');
+    await gone();
+    note(under, 'интро: при запуске играет, а приложение уже загрузилось под ним; клавиша пропускает');
+
+    // «уменьшение движения» и выключенная настройка — без интро
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await page.waitForSelector('#main-screen:not([hidden])', { timeout: 15000 });
+    const rm = await page.$('#intro');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.evaluate(() => window.V.settings.set('intro', false));
+    await page.reload();
+    await page.waitForSelector('#main-screen:not([hidden])', { timeout: 15000 });
+    note(!rm && !(await page.$('#intro')), 'интро: не играет при «уменьшении движения» и когда выключено');
+    note(consoleErrors.filter((e) => !/net::ERR|Failed to load resource/.test(e)).length === 0, `интро: ошибки консоли: ${consoleErrors.length ? consoleErrors.slice(0, 4).join(' || ') : 'нет'}`);
+  } catch (e) {
+    note(false, `интро: ${String(e.message).split('\n')[0]}`);
+    await shot(page, '79-fail-intro').catch(() => {});
+  } finally {
+    await app.close().catch(() => {});
+  }
+}
+
 (async () => {
   const server = await mock.start();
   const t0 = Date.now();
   try {
+    if (!only.length || only.includes('bar-wave')) await require('./bar-wave')({ launch, loginWithToken, waitPlaying, note, OUT });
+    if (!only.length || only.includes('glass')) await require('./glass')({ launch, loginWithToken, waitPlaying, note });
     if (!only.length || only.includes('main')) await scenarioMain();
     if (!only.length || only.includes('window')) await scenarioWindowLogin();
     if (!only.length || only.includes('token')) await scenarioBadToken();
@@ -2160,6 +2315,8 @@ async function scenarioOffline() {
     if (!only.length || only.includes('guest')) await scenarioGuest();
     if (!only.length || only.includes('profile')) await scenarioProfile();
     if (!only.length || only.includes('i18n')) await scenarioI18n();
+    if (!only.length || only.includes('livebg')) await scenarioLiveBg();
+    if (!only.length || only.includes('intro')) await scenarioIntro();
   } catch (e) {
     note(false, `исключение: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' / ') : e}`);
   } finally {
