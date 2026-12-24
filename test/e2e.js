@@ -2300,6 +2300,7 @@ async function scenarioIntro() {
   try {
     if (!only.length || only.includes('bar-wave')) await require('./bar-wave')({ launch, loginWithToken, waitPlaying, note, OUT });
     if (!only.length || only.includes('glass')) await require('./glass')({ launch, loginWithToken, waitPlaying, note });
+    if (!only.length || only.includes('wave-menu')) await require('./wave-menu')({ launch, loginWithToken, note, OUT });
     if (!only.length || only.includes('main')) await scenarioMain();
     if (!only.length || only.includes('window')) await scenarioWindowLogin();
     if (!only.length || only.includes('token')) await scenarioBadToken();

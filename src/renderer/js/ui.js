@@ -358,15 +358,37 @@
 
   let menuEl = null;
   let menuCleanup = null;
+  let menuAnchor = null; // кнопка, которая открыла текущее меню
+  let menuMuted = null; // кнопка, нажатием на которую меню только что закрыли: её click не открывает меню снова
+
+  /** Кнопка (или строка), к которой привязано меню; у ПКМ её нет — там меню открывается у курсора. */
+  function anchorElOf(anchor) {
+    if (!anchor || anchor.type === 'contextmenu') return null;
+    const el = anchor.nodeType === 1 ? anchor : anchor.currentTarget;
+    return el && el.nodeType === 1 && el !== document.body && el !== document.documentElement ? el : null;
+  }
 
   function closeMenu() {
     if (menuCleanup) menuCleanup();
     menuCleanup = null;
     if (menuEl) menuEl.remove();
     menuEl = null;
+    if (menuAnchor) menuAnchor.removeAttribute('aria-expanded');
+    menuAnchor = null;
   }
 
   function menu(anchor, items) {
+    const anchorEl = anchorElOf(anchor);
+    // Повторное нажатие на ту же кнопку закрывает меню. Мышью меню уже закрыл mousedown — гасим следующий click;
+    // с клавиатуры (Enter/пробел на кнопке при открытом меню) закрываем здесь.
+    if (anchorEl && anchorEl === menuMuted) {
+      menuMuted = null;
+      return;
+    }
+    if (anchorEl && menuEl && anchorEl === menuAnchor) {
+      closeMenu();
+      return;
+    }
     closeMenu();
     let x = 0;
     let y = 0;
@@ -383,6 +405,8 @@
     }
     const m = h('div', { class: 'menu', role: 'menu' });
     menuEl = m;
+    menuAnchor = anchorEl;
+    if (anchorEl) anchorEl.setAttribute('aria-expanded', 'true');
     document.getElementById('menu-root').append(m);
 
     const position = () => {
@@ -460,14 +484,25 @@
     position();
 
     const onDown = (e) => {
-      if (menuEl && !menuEl.contains(e.target)) closeMenu();
+      if (!menuEl || menuEl.contains(e.target)) return;
+      const own = menuAnchor;
+      if (own && e.button === 0 && own.contains(e.target)) {
+        // Нажали на ту же кнопку: закрываем сейчас, а её click (он придёт следом) меню не откроет.
+        menuMuted = own;
+        const unmute = () => setTimeout(() => { if (menuMuted === own) menuMuted = null; }, 0);
+        window.addEventListener('click', unmute, { capture: true, once: true });
+      }
+      closeMenu();
     };
     const onKey = (e) => {
       if (!menuEl) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
+        const back = menuAnchor;
         closeMenu();
+        // Фокус — обратно на кнопку, чтобы с клавиатуры можно было снова открыть меню.
+        if (back && back.isConnected && typeof back.focus === 'function') back.focus({ preventScroll: true });
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         e.stopPropagation();
