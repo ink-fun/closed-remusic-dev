@@ -2237,6 +2237,9 @@ async function scenarioIntro() {
     await page.waitForSelector('#intro canvas', { timeout: 3000 });
     await page.waitForTimeout(1500);
     await shot(page, '71-intro-playing');
+    const snd = await page.evaluate(() => window.V.intro.sound());
+    note(snd && snd.cues.length === 3 && snd.cues[0].started >= 0 && snd.cues[0].now > 0.5 && !snd.cues[0].error && snd.cues[1].started < 0 && Math.abs(snd.level - 0.64) < 0.01,
+      `интро: звук ночи идёт с начала, громкость как у музыки (${JSON.stringify(snd && { level: snd.level, night: snd.cues[0].now, err: snd.cues[0].error })})`);
     const playing = await page.evaluate(() => window.V.intro.playing() && document.body.classList.contains('intro-on'));
     await page.keyboard.press('Space');
     await gone();
@@ -2254,9 +2257,40 @@ async function scenarioIntro() {
 
     // целиком: доигрывает и убирает всё за собой
     const t0 = Date.now();
+    await page.evaluate(() => {
+      window.__cues = {};
+      const tick = () => { const s = window.V.intro.sound(); if (s) for (const c of s.cues) if (c.started >= 0) window.__cues[c.name] = +(c.started - c.at).toFixed(3); if (window.V.intro.playing() || !Object.keys(window.__cues).length) setTimeout(tick, 60); };
+      tick();
+    });
     const done = await page.evaluate(() => window.V.intro.play().then(() => ({ intro: !!document.getElementById('intro'), canvases: document.querySelectorAll('.intro-canvas').length, playing: window.V.intro.playing() })));
     const secs = (Date.now() - t0) / 1000;
     note(!done.intro && !done.canvases && !done.playing && secs > 8 && secs < 20, `интро: доигрывает целиком за ${secs.toFixed(1)} с и удаляет всё созданное`);
+    const cues = await page.evaluate(() => window.__cues);
+    note(['night', 'fly', 'bloom'].every((n) => cues[n] >= 0 && cues[n] < 0.06), `интро: ночь, полёт и удар звучат вовремя, запоздание по времени заставки ${JSON.stringify(cues)} с`);
+
+    // без звука: выключен в настройках или уже играет музыка
+    const silent = await page.evaluate(async () => {
+      const V = window.V;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      V.settings.set('introSound', false);
+      V.intro.play();
+      await wait(300);
+      const off = V.intro.sound();
+      V.intro.skip();
+      await wait(1200);
+      V.settings.set('introSound', true);
+      V.player.startStation('user:onyourwave', 'Моя волна');
+      for (let i = 0; i < 60 && V.player.paused; i += 1) await wait(100);
+      V.intro.play();
+      await wait(300);
+      const music = V.intro.sound();
+      const playing = !V.player.paused;
+      V.intro.skip();
+      await wait(1200);
+      V.player.pause();
+      return { off, music, playing };
+    });
+    note(silent.off === null && silent.playing && silent.music === null, `интро: молчит, когда звук выключен и когда уже играет музыка (${JSON.stringify(silent)})`);
 
     // выключатель
     await row.locator('.switch').click();
@@ -2300,6 +2334,7 @@ async function scenarioIntro() {
   try {
     if (!only.length || only.includes('bar-wave')) await require('./bar-wave')({ launch, loginWithToken, waitPlaying, note, OUT });
     if (!only.length || only.includes('glass')) await require('./glass')({ launch, loginWithToken, waitPlaying, note });
+    if (!only.length || only.includes('wave-menu')) await require('./wave-menu')({ launch, loginWithToken, note, OUT });
     if (!only.length || only.includes('main')) await scenarioMain();
     if (!only.length || only.includes('window')) await scenarioWindowLogin();
     if (!only.length || only.includes('token')) await scenarioBadToken();

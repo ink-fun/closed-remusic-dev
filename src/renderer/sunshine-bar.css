@@ -6,23 +6,24 @@
 }
 .style-sunshine .pb-left .sun-edit { flex: none; }
 .style-sunshine .pb-left .pb-more { flex: none; }
-.style-sunshine .pb-right > .pb-like,
-.style-sunshine .pb-right > .sun-add { flex: none; }
-.style-sunshine .pb-right > .pb-like.active { color: #fff; }
+/* Гостю «не нравится» недоступно, но место держим: иначе «пуск» съедет с центра. */
+.guest-mode.style-sunshine .pb-controls .pb-dislike { display: grid !important; visibility: hidden; }
+
 /* Окно по умолчанию — 1320px: полоски эквалайзера помещаются, если чуть сдвинуть кнопки и укоротить громкость. */
 @media (min-width: 901px) and (max-width: 1450px) {
   .style-sunshine .pb-right { gap: 4px; }
   .style-sunshine .sun-viz { margin-right: 6px; }
   .style-sunshine .pb-volume .range.volume { width: 72px; }
 }
-@media (min-width: 901px) and (max-width: 1300px) {
+@media (min-width: 901px) and (max-width: 1260px) {
   .style-sunshine .sun-viz { display: none; }
+  .style-sunshine .pb-controls { gap: 8px; }
 }
 @media (min-width: 901px) and (max-width: 1150px) {
   .style-sunshine .player { gap: 10px; }
   .style-sunshine .pb-left { gap: 6px; }
+  .style-sunshine .pb-controls .icon-btn { width: 36px; }
   .style-sunshine .pb-right { gap: 2px; }
   .style-sunshine .pb-right > .icon-btn,
-  .style-sunshine .pb-volume > .icon-btn { width: 28px; min-width: 28px; }
-  .style-sunshine .pb-volume .range.volume { width: 42px; }
+  .style-sunshine .pb-volume > .icon-btn { width: 32px; min-width: 32px; }
 }

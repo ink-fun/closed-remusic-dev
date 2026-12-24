@@ -33,7 +33,7 @@ module.exports = async ({ launch, loginWithToken, waitPlaying, note, OUT }) => {
           prev: box('.pb-prev'), next: box('.pb-next'), repeat: box('.pb-repeat'),
           left: box('.pb-left'), right: box('.pb-right'), center: box('.pb-center'),
           order: [...document.querySelector('.pb-controls').children].map((e) => e.className),
-          rightFirst: [...document.querySelector('.pb-right').children].filter((e) => !e.classList.contains('sun-viz')).slice(0, 2).map((e) => e.className),
+          like: box('.pb-like'), dislike: box('.pb-dislike'), adds: document.querySelectorAll('#player .sun-add').length,
           viz: box('.sun-viz').width,
           editLeft: !!document.querySelector('.pb-left .sun-edit'),
         };
@@ -41,12 +41,16 @@ module.exports = async ({ launch, loginWithToken, waitPlaying, note, OUT }) => {
       assert.ok(Math.abs(geometry.play.mid - geometry.bar.mid) < 0.6, JSON.stringify({ width, geometry }));
       assert.ok(Math.abs((geometry.play.mid - geometry.prev.mid) - (geometry.next.mid - geometry.play.mid)) < 0.6);
       assert.ok(Math.abs((geometry.play.mid - geometry.shuffle.mid) - (geometry.repeat.mid - geometry.play.mid)) < 0.6);
-      assert.equal(geometry.order.length, 5);
-      assert.match(geometry.rightFirst[0], /pb-like/);
-      assert.match(geometry.rightFirst[1], /sun-add/);
+      // «Нравится» и «не нравится» по краям, на одном расстоянии от «пуска»; «в плейлист» с панели убрано.
+      assert.equal(geometry.order.length, 7);
+      assert.match(geometry.order[0], /pb-like/);
+      assert.match(geometry.order[6], /pb-dislike/);
+      assert.ok(Math.abs((geometry.play.mid - geometry.like.mid) - (geometry.dislike.mid - geometry.play.mid)) < 0.6, JSON.stringify({ width, geometry }));
+      assert.ok(geometry.like.width > 20 && geometry.dislike.width > 20);
+      assert.equal(geometry.adds, 0);
       assert.ok(geometry.editLeft);
-      // Полоски эквалайзера видны в окне по умолчанию (1320px) и шире.
-      assert.equal(geometry.viz > 0, width >= 1320, JSON.stringify({ width, viz: geometry.viz }));
+      // Полоски эквалайзера видны в окне по умолчанию (1320px); прячутся только в узком.
+      assert.equal(geometry.viz > 0, width > 1260, JSON.stringify({ width, viz: geometry.viz }));
       assert.ok(geometry.left.end <= geometry.center.x + 1, JSON.stringify(geometry));
       assert.ok(geometry.center.end <= geometry.right.x + 1, JSON.stringify(geometry));
       const utilities = await page.locator('.pb-right').evaluate((right) => {
@@ -171,8 +175,13 @@ module.exports = async ({ launch, loginWithToken, waitPlaying, note, OUT }) => {
       await page.waitForTimeout(80);
       assert.equal(await page.locator('.pb-controls .pb-play').count(), 1);
       if (style === 'sunshine') {
-        assert.equal(await page.locator('.pb-right > .pb-like').count(), 1);
+        assert.equal(await page.locator('.pb-controls > .pb-like').count(), 1);
+        assert.equal(await page.locator('.pb-controls > .pb-dislike').count(), 1);
+        assert.equal(await page.locator('#player .sun-add').count(), 0);
         assert.equal(await page.locator('.pb-left > .sun-edit').count(), 1);
+      } else {
+        assert.equal(await page.locator('#player .sun-edit').count(), 0);
+        assert.ok(await page.locator('#player .pb-dislike circle').count(), 'в других стилях «не рекомендовать» со своим значком');
       }
     }
     note(true, 'Style switching preserves controls and restores Sunshine grouping');

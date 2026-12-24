@@ -567,7 +567,7 @@ body.style-sunshine:not(.platform-android) .tb-account:hover { background: trans
 .style-sunshine .pb-left .pb-more:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.1); }
 .style-sunshine .player.empty .pb-more { visibility: hidden; }
 .style-sunshine .pb-right { justify-content: flex-end; }
-.style-sunshine .pb-seek, .style-sunshine .pb-dislike,
+.style-sunshine .pb-seek, .style-sunshine .pb-left .pb-dislike,
 .style-sunshine .pb-version, .style-sunshine .pb-right [data-panel="queue"], .style-sunshine .pb-right .pb-fs,
 .style-sunshine .pb-right .icon-btn[aria-label="Таймер сна"], .style-sunshine .pb-badge, .style-sunshine .pb-left .pb-like { display: none !important; }
 body:not(.style-sunshine) .sun-cover-wrap { display: contents; }
@@ -633,7 +633,7 @@ body.style-sunshine.pulse-on .player, body.style-sunshine.bg-custom .player { ba
 .style-sunshine .ym-wave-play.wave-play { width: 76px; height: 56px; border-radius: 20px; background: #d6d9da; color: #121516; box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.6); }
 .style-sunshine .ym-wave-play.wave-play:hover { background: #fff; transform: none; }
 .style-sunshine .ym-wave-side, .style-sunshine .ym-wave-tune { border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(14, 16, 17, 0.45); color: #fff; backdrop-filter: blur(14px); }
-.style-sunshine .ym-wave-tune { top: 10px; right: 10px; border-radius: 14px; }
+.style-sunshine .ym-wave-tune { top: 14px; right: 14px; border-radius: 14px; }
 .style-sunshine .ym-mood { color: rgba(255, 255, 255, 0.78); }
 .style-sunshine .ym-mood:hover { background: rgba(255, 255, 255, 0.08); }
 .style-sunshine .ym-mood.active { background: rgba(255, 255, 255, 0.16); color: #fff; }

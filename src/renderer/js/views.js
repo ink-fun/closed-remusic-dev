@@ -226,6 +226,31 @@
     { id: 'sad', label: 'Грустное', preset: { moodEnergy: 'sad' }, icon: 'cloudRain', c: ['#9aa7ff', '#5a5fd6'] },
     { id: 'nowords', label: '100% музыки, 0% слов', preset: { language: 'without-words' }, icon: 'music', c: ['#ff7ad9', '#9b5cff'] },
   ];
+  // Ещё варианты — только сочетания значений, которые принимают настройки волны (WAVE_OPTIONS).
+  const MOOD_OF = Object.fromEntries(MOODS.map((m) => [m.id, m]));
+  const MIX_WORD = { active: 'бодрое', fun: 'весёлое', calm: 'спокойное', sad: 'грустное' };
+  const MOOD_MIXES = [
+    ...['favorite', 'discover', 'popular'].flatMap((d) => Object.keys(MIX_WORD).map((e) => ({
+      id: `${d}-${e}`,
+      label: `${MOOD_OF[d].label} и ${MIX_WORD[e]}`,
+      preset: { diversity: d, moodEnergy: e },
+      icon: MOOD_OF[d].icon,
+      c: [MOOD_OF[d].c[0], MOOD_OF[e].c[1]],
+    }))),
+    { id: 'russian', label: 'На русском', preset: { language: 'russian' }, icon: 'mic', c: ['#ff6a5c', '#4a7dff'] },
+    { id: 'foreign', label: 'Иностранное', preset: { language: 'not-russian' }, icon: 'globe', c: ['#3fb8ff', '#43d86b'] },
+    ...Object.keys(MIX_WORD).map((e) => ({
+      id: `nowords-${e}`,
+      label: `${MOOD_OF[e].label} без слов`,
+      preset: { moodEnergy: e, language: 'without-words' },
+      icon: 'music',
+      c: [MOOD_OF.nowords.c[0], MOOD_OF[e].c[1]],
+    })),
+  ];
+  const ALL_MOODS = [...MOODS, ...MOOD_MIXES];
+  // Станции радио, которые сервис отдаёт в rotorStations, — те же, что на странице «Радио».
+  const WAVE_STATION_GROUPS = [['genre', 'Жанры'], ['activity', 'Занятия']];
+  const WAVE_ARTISTS_MAX = 12;
   let blobSeq = 0;
   const blobPath = (n, r1, r2, c = 50) => {
     const pts = [];
@@ -257,52 +282,135 @@
   function ymWave() {
     const active = () => V.player.isStation(V.WAVE);
     const moods = h('div', { class: 'ym-moods', role: 'list', 'aria-label': 'Настроение волны' });
+    const moodsBox = h('div', { class: 'ym-moods-box' }, moods);
     const moodBtn = (it) => {
       const b = h('button', { type: 'button', class: 'ym-mood', role: 'listitem', dataset: { mood: it.id }, title: it.title || it.label, onclick: it.onClick },
         it.img
-          ? h('span', { class: 'ym-mood-ic artist' }, it.img)
+          ? h('span', { class: `ym-mood-ic ${it.icCls || 'artist'}`, style: it.icStyle || null }, it.img)
           : h('span', { class: 'ym-mood-ic', html: moodBlob(it.c) }, ui.icon(it.icon, 18, 'ym-mood-glyph')),
         h('span', { class: 'ym-mood-label' }, it.label));
       return b;
     };
-    const items = MOODS.map((m) => ({ ...m, onClick: () => startMood(m.preset) }));
-    const arrange = () => {
-      const els = [...moods.children];
-      const n = els.length;
-      els.forEach((e, i) => {
-        const t = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
-        e.style.marginLeft = `${Math.round(54 * t * t)}px`;
-      });
+    const stationBtn = (sid, label, title, img, icCls, icStyle) => {
+      const b = moodBtn({ id: sid, label, title, img, icCls, icStyle, onClick: () => V.player.startStation(sid, label) });
+      b.dataset.station = sid;
+      b.removeAttribute('data-mood');
+      return b;
     };
+    const groupTitle = (text) => h('div', { class: 'ym-mood-group', role: 'presentation' }, text);
+    const moodItem = (m) => moodBtn({ ...m, onClick: () => startMood(m.preset) });
+
+    // Дуга как колесо: чем дальше строка от середины списка, тем сильнее она уходит вправо.
+    // Только transform (без layout и фильтров), пересчёт — не чаще раза за кадр.
+    let rows = [];
+    let viewH = 0;
+    let vertical = true;
+    let raf = 0;
+    let edge = 0;
+    const measure = () => {
+      vertical = getComputedStyle(moods).flexDirection === 'column';
+      viewH = moods.clientHeight;
+      rows = [...moods.children].map((e) => ({ e, mid: e.offsetTop + e.offsetHeight / 2 }));
+      edge = rows.length ? rows[0].mid : 0;
+    };
+    const arc = () => {
+      raf = 0;
+      if (!vertical || !viewH) {
+        for (const r of rows) r.e.style.transform = '';
+        return;
+      }
+      const top = moods.scrollTop;
+      const half = viewH / 2;
+      // Крайние видимые строки уходят вправо на 54px, как раньше, — и не заходят под кнопку обновления.
+      const reach = Math.max(1, half - edge);
+      for (const r of rows) {
+        const t = Math.max(-1.3, Math.min(1.3, (r.mid - top - half) / reach));
+        r.e.style.transform = `translateX(${Math.round(54 * t * t)}px)`;
+      }
+      const max = moods.scrollHeight - viewH;
+      moodsBox.classList.toggle('more-above', top > 2);
+      moodsBox.classList.toggle('more-below', top < max - 2);
+    };
+    const queueArc = () => { if (!raf) raf = requestAnimationFrame(arc); };
+    const relayout = () => { measure(); arc(); };
+    moods.addEventListener('scroll', queueArc, { passive: true });
+    const ro = new ResizeObserver(() => {
+      if (!moods.isConnected) return;
+      relayout();
+    });
+    ro.observe(moods);
+
+    // Перетаскивание мышью: тянем список, страница стоит на месте.
+    let drag = null;
+    moods.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !vertical) return;
+      drag = { id: e.pointerId, y: e.clientY, top: moods.scrollTop, moved: false };
+    });
+    moods.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dy) < 5) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        moods.setPointerCapture(e.pointerId);
+        moodsBox.classList.add('dragging');
+      }
+      moods.scrollTop = drag.top - dy;
+    });
+    const endDrag = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) {
+        moodsBox.classList.remove('dragging');
+        // Отпустили после перетаскивания — это не выбор настроения.
+        moods.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true });
+        setTimeout(() => { drag = null; }, 0);
+      } else {
+        drag = null;
+      }
+    };
+    moods.addEventListener('pointerup', endDrag);
+    moods.addEventListener('pointercancel', endDrag);
+
     const paintMoods = () => {
       const st = V.player.station;
       for (const b of moods.children) {
-        const m = MOODS.find((x) => x.id === b.dataset.mood);
+        if (!b.classList.contains('ym-mood')) continue;
+        const m = b.dataset.mood && ALL_MOODS.find((x) => x.id === b.dataset.mood);
         const on = m ? presetActive(m.preset) && (!st || st.id === V.WAVE) : !!(st && st.id === b.dataset.station);
         b.classList.toggle('active', on);
       }
     };
-    moods.replaceChildren(...items.map(moodBtn));
-    arrange();
-    // Пара любимых исполнителей — «волна в стиле артиста».
-    V.call('likedArtists').then((list) => {
-      const arts = (Array.isArray(list) ? list : []).filter((a) => a && a.id && a.name).slice(0, 2);
-      if (!arts.length || !moods.isConnected) return;
-      for (const a of arts) {
-        const sid = `artist:${a.id}`;
-        const b = moodBtn({
-          id: sid,
-          label: `В стиле: ${a.name}`,
-          title: `Волна в стиле исполнителя ${a.name}`,
-          img: ui.coverImg(ui.artistCover(a), 100, { round: true, iconName: 'user' }),
-          onClick: () => V.player.startStation(sid, `В стиле: ${a.name}`),
+    moods.replaceChildren(...MOODS.map(moodItem), groupTitle('Сочетания'), ...MOOD_MIXES.map(moodItem));
+
+    // Любимые исполнители и станции радио приходят от сервиса — добавляем их, когда придут оба ответа,
+    // чтобы порядок не прыгал. Список при этом не прокручивается сам (scroll закрыл бы открытое меню).
+    Promise.allSettled([V.call('likedArtists'), V.call('rotorStations')]).then(([liked, all]) => {
+      if (!moods.isConnected) return;
+      const arts = (liked.status === 'fulfilled' && Array.isArray(liked.value) ? liked.value : [])
+        .filter((a) => a && a.id && a.name).slice(0, WAVE_ARTISTS_MAX);
+      const artistEls = arts.map((a) => stationBtn(`artist:${a.id}`, `В стиле: ${a.name}`, `Волна в стиле исполнителя ${a.name}`,
+        ui.coverImg(ui.artistCover(a), 100, { round: true, iconName: 'user' })));
+      // Исполнители — сразу после основных настроений, как раньше.
+      const firstMix = moods.querySelector('.ym-mood-group');
+      if (artistEls.length) moods.insertBefore(groupTitle('Исполнители'), firstMix).after(...artistEls);
+      const list = all.status === 'fulfilled' && Array.isArray(all.value) ? all.value : [];
+      for (const [type, label] of WAVE_STATION_GROUPS) {
+        const els = list.map((it) => (it && it.station) || it).filter((st) => st && st.id && st.id.type === type && st.name).map((st) => {
+          const sid = C.stationIdOf(st);
+          const src = st.icon && st.icon.imageUrl ? ui.cover(st.icon.imageUrl, 100) : null;
+          const img = src ? h('img', { src, alt: '', loading: 'lazy', draggable: 'false' }) : ui.icon('radio', 18);
+          if (src) img.addEventListener('error', () => img.replaceWith(ui.icon('radio', 18)));
+          return stationBtn(sid, st.name, `Станция «${st.name}»`, img, 'station', { background: ui.safeColor(st.icon && st.icon.backgroundColor) || '#3b3b3a' });
         });
-        b.dataset.station = sid;
-        b.removeAttribute('data-mood');
-        moods.append(b);
+        if (els.length) moods.append(groupTitle(label), ...els);
       }
-      arrange();
+      relayout();
       paintMoods();
+      // Выбранный вариант ниже видимой части — показываем его один раз, если не открыто меню.
+      const on = moods.querySelector('.ym-mood.active');
+      if (vertical && on && !document.querySelector('#menu-root .menu') && on.offsetTop + on.offsetHeight > moods.clientHeight) {
+        moods.scrollTop = on.offsetTop - (moods.clientHeight - on.offsetHeight) / 2;
+      }
     }).catch(() => {});
 
     const play = h('button', { type: 'button', class: 'wave-play ym-wave-play' });
@@ -310,16 +418,17 @@
     const next = ui.iconButton('next', 'Следующий трек', () => V.player.next(), { cls: 'ym-wave-side', size: 22 });
     const tune = ui.iconButton('sliders', 'Настроить волну', waveSettings, { cls: 'ym-wave-tune', size: 20 });
     const now = h('div', { class: 'ym-wave-now' });
+    // Кнопки обновления и настроек — в верхних углах блока, на одной высоте.
     const hero = h('section', { class: 'ym-wave' },
       waveRefreshButton('ym-wave-refresh'),
-      moods,
+      tune,
+      moodsBox,
       h('div', { class: 'ym-wave-main' },
         bigBlob(),
         h('div', { class: 'ym-wave-center' },
           h('h1', { class: 'ym-wave-title' }, 'Моя волна'),
           now,
-          h('div', { class: 'ym-wave-ctl' }, prev, play, next)),
-        tune));
+          h('div', { class: 'ym-wave-ctl' }, prev, play, next))));
     const paint = () => {
       const on = active() && !V.player.paused;
       ui.setIcon(play, on ? 'pause' : 'play', 30);
