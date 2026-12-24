@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.YRM" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/yrm_bg</item>
+        <item name="android:colorBackground">@color/yrm_bg</item>
+        <item name="android:statusBarColor">@color/yrm_bg</item>
+        <item name="android:navigationBarColor">@color/yrm_bg</item>
+        <item name="android:colorAccent">@color/yrm_accent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+
+    <style name="Theme.YRM" parent="Base.YRM" />
+
+    <style name="Theme.YRM.Login" parent="android:Theme.Material.Light.DarkActionBar">
+        <item name="android:colorPrimary">@color/yrm_bg</item>
+        <item name="android:colorPrimaryDark">#FF000000</item>
+        <item name="android:colorAccent">#FFD0589A</item>
+        <item name="android:navigationBarColor">#FF000000</item>
+    </style>
+</resources>

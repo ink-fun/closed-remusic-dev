@@ -1,0 +1,75 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Версия приходит из package.json через scripts/build-android.js (-PyrmVersionName, -PyrmVersionCode).
+def yrmVersionName = project.findProperty('yrmVersionName') ?: '0.0.0'
+def yrmVersionCode = (project.findProperty('yrmVersionCode') ?: '1') as Integer
+
+// Ключ подписи: android/signing/keystore.properties (создаёт scripts/build-android.js, в git не попадает).
+def signingProps = new Properties()
+def signingFile = rootProject.file('signing/keystore.properties')
+if (signingFile.exists()) signingFile.withInputStream { signingProps.load(it) }
+
+android {
+    namespace 'app.yrm.remusic'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'app.yrm.remusic'
+        minSdk 24
+        targetSdk 34
+        versionCode yrmVersionCode
+        versionName yrmVersionName
+        resourceConfigurations += ['ru', 'en']
+    }
+
+    signingConfigs {
+        release {
+            if (signingFile.exists()) {
+                storeFile rootProject.file("signing/${signingProps['storeFile']}")
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+                storeType signingProps['storeType'] ?: 'PKCS12'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingFile.exists()) signingConfig signingConfigs.release
+        }
+        debug {
+            applicationIdSuffix '.debug'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/*.kotlin_module', 'META-INF/versions/**', 'kotlin/**', 'DebugProbesKt.bin', 'META-INF/*.version']
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0'
+}

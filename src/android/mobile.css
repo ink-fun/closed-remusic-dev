@@ -1,0 +1,550 @@
+/*
+ * Android: раскладка для телефона (ширина до 899 px). Поверх styles.css и features.css,
+ * для всех стилей интерфейса (Spotify, Яндекс Музыка, Аврора). Элементы с id переопределяем
+ * через id — так правила стилей вроде «.style-yandex .player» их не перебивают.
+ */
+
+.platform-android { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.platform-android img { -webkit-touch-callout: none; }
+.m-tabbar, .m-brand, .m-np-actions, .m-np-volume { display: none; }
+
+/* Сенсорный экран: кнопки, которые на компьютере появляются при наведении, видны всегда. */
+.platform-android .tr-like .like-btn, .platform-android .tr-actions .icon-btn, .platform-android .q-remove { opacity: 1; }
+.platform-android .card-play:not(.active) { display: none; }
+.platform-android .card:hover .card-cover .cover { filter: none; }
+.platform-android ::-webkit-scrollbar { width: 0; height: 0; }
+
+@media (max-width: 899px) {
+  :root { --player-h: 0px; --m-tabbar-h: 58px; --m-mini-h: 60px; }
+
+  /* ---------- Каркас ---------- */
+  .platform-android #main-screen {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    gap: 0;
+    padding: 0;
+  }
+  .platform-android #sidebar { display: none; }
+  .platform-android #center {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .platform-android #content { overscroll-behavior: contain; }
+  .platform-android .view { padding: 2px 16px 28px; }
+  .platform-android .view-head { margin: 10px 0 16px; }
+  .platform-android .view-title { font-size: 26px; line-height: 1.15; }
+  .platform-android .section { margin-top: 26px; }
+  .platform-android .section-title { font-size: 19px; }
+  .platform-android .section-head { margin-bottom: 10px; }
+  .platform-android .shelf-arrow { display: none; }
+
+  /* ---------- Верхняя панель ---------- */
+  .platform-android #topbar {
+    height: 54px;
+    gap: 6px;
+    padding: 0 10px 0 6px;
+    border: 0;
+  }
+  .platform-android #topbar .tb-fwd { display: none; }
+  .platform-android.m-root #topbar .tb-back { display: none; }
+  .platform-android.m-root #topbar .m-brand { padding-left: 8px; }
+  .platform-android #topbar .tb-nav-btn { width: 40px; height: 40px; background: transparent; }
+  .platform-android #topbar .tb-nav-btn:disabled { display: none; }
+  .platform-android #topbar .tb-nav { gap: 0; }
+  .platform-android #topbar .m-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .platform-android #topbar .m-brand-text { overflow: hidden; text-overflow: ellipsis; }
+  .platform-android #topbar .m-brand-text i { margin-right: 4px; color: var(--text-2); font-style: normal; font-weight: 500; }
+  .platform-android #topbar .tb-search { display: none; flex: 1; min-width: 0; max-width: none; height: 40px; margin: 0; }
+  .platform-android[data-m-route="search"] #topbar .tb-search { display: flex; }
+  .platform-android[data-m-route="search"] #topbar .m-brand,
+  .platform-android[data-m-route="search"] #topbar .tb-spacer,
+  .platform-android[data-m-route="search"] #topbar .tb-note { display: none; }
+  .platform-android #topbar .tb-account { flex: none; gap: 0; height: 40px; padding: 4px; border-radius: 999px; background: transparent; }
+  .platform-android #topbar .tb-account-name, .platform-android #topbar .tb-account > .icon { display: none; }
+  .platform-android #topbar .tb-note { padding: 2px 8px; font-size: 11px; }
+
+  /* ---------- Мини-плеер ---------- */
+  .platform-android #player {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: var(--m-mini-h);
+    margin: 0 8px 6px;
+    padding: 0 4px 0 8px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 12px;
+    background: #2a2a2d;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    backdrop-filter: none;
+  }
+  .platform-android #player.empty { display: none; }
+  .platform-android #player .pb-left { flex: 1; min-width: 0; gap: 10px; }
+  .platform-android #player .pb-cover .cover { width: 44px; height: 44px; border-radius: 7px; box-shadow: none; }
+  .platform-android #player .pb-meta { gap: 1px; }
+  .platform-android #player .pb-title { font-size: 14px; pointer-events: none; }
+  .platform-android #player .pb-artists { font-size: 12.5px; pointer-events: none; }
+  .platform-android #player .pb-dislike,
+  .platform-android #player .pb-shuffle,
+  .platform-android #player .pb-prev,
+  .platform-android #player .pb-repeat,
+  .platform-android #player .pb-right,
+  .platform-android #player .pb-time { display: none; }
+  .platform-android #player .pb-center { flex: none; flex-direction: row; gap: 0; }
+  .platform-android #player .pb-controls { order: 0; gap: 2px; }
+  .platform-android #player .pb-controls .pb-like { order: -1; margin: 0; }
+  .platform-android #player .pb-like { width: 40px; height: 40px; }
+  .platform-android #player .pb-play { width: 40px; height: 40px; background: transparent; color: var(--text); box-shadow: none; transform: none; }
+  .platform-android #player .pb-play .icon { width: 28px; height: 28px; }
+  .platform-android #player .pb-next { width: 40px; height: 40px; }
+  /* Полоска прогресса по нижнему краю. */
+  .platform-android #player .pb-seek {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    display: block;
+    width: auto;
+    max-width: none;
+    height: 2px;
+    pointer-events: none;
+  }
+  .platform-android #player .pb-seek .range {
+    position: static;
+    display: block;
+    width: 100%;
+    height: 2px;
+    margin: 0;
+    border-radius: 2px;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0.9) 0 var(--p, 0%), rgba(255, 255, 255, 0.18) var(--p, 0%) 100%);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .platform-android #player .pb-seek .range::-webkit-slider-runnable-track { height: 2px; background: transparent; }
+  .platform-android #player .pb-seek .range::-webkit-slider-thumb { width: 0; height: 0; opacity: 0; }
+
+  /* ---------- Нижняя панель разделов ---------- */
+  .platform-android .m-tabbar {
+    display: flex;
+    flex: none;
+    height: var(--m-tabbar-h);
+    padding: 0 4px;
+    background: #0f0f10;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .platform-android .m-tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-3);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .platform-android .m-tab .icon { width: 24px; height: 24px; }
+  .platform-android .m-tab.active { color: var(--text); }
+  .platform-android .m-tab.active .icon { color: var(--accent); }
+  .platform-android .m-tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .platform-android.m-typing .m-tabbar, .platform-android.m-typing #player { display: none; }
+
+  /* ---------- Списки треков ---------- */
+  .platform-android .track-row,
+  .platform-android .track-list.with-album .track-row { grid-template-columns: 44px minmax(0, 1fr) 36px 36px; gap: 10px; min-height: 58px; padding: 6px 2px 6px 4px; }
+  .platform-android .track-list.with-cover .track-row,
+  .platform-android .track-list.with-cover.with-album .track-row { grid-template-columns: 26px 44px minmax(0, 1fr) 36px 36px; gap: 10px; }
+  .platform-android .tr-dur, .platform-android .tr-album { display: none; }
+  .platform-android .tr-lead { width: 44px; height: 44px; }
+  .platform-android .track-list.with-cover .tr-lead { width: 26px; }
+  .platform-android .tr-lead .cover, .platform-android .tr-cover .cover { width: 44px; height: 44px; border-radius: 6px; }
+  .platform-android .tr-name { font-size: 15px; }
+  .platform-android .tr-artists .link-btn { pointer-events: none; }
+  .platform-android .tr-like .like-btn, .platform-android .tr-actions .icon-btn { width: 36px; height: 36px; }
+  .platform-android .track-row:hover { background: transparent; }
+  .platform-android .track-row.current { background: rgba(94, 159, 232, 0.1); }
+  .platform-android .track-list.cols-2 { display: flex; flex-direction: column; }
+
+  /* ---------- Карточки и полки ---------- */
+  .platform-android .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 12px; }
+  .platform-android .grid-stations { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 16px 10px; }
+  .platform-android .shelf { grid-auto-columns: 148px; gap: 12px; margin: -2px -16px 0; padding: 2px 16px 8px; scroll-padding: 0 16px; }
+
+  /* ---------- Шапка альбома, плейлиста, исполнителя ---------- */
+  .platform-android .page-header {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    min-height: 0;
+    margin: 0 -16px 8px;
+    padding: 14px 16px 18px;
+    text-align: center;
+  }
+  .platform-android .ph-cover { width: auto; height: auto; }
+  .platform-android .ph-cover .cover { width: min(62vw, 240px); height: min(62vw, 240px); }
+  .platform-android .ph-info { align-items: center; width: 100%; }
+  .platform-android .ph-title { font-size: 26px !important; line-height: 1.15; }
+  .platform-android .ph-actions { justify-content: center; gap: 8px; margin-top: 6px; }
+  .platform-android .ph-actions .btn { height: 44px; padding: 0 18px; }
+  .platform-android .ph-actions .icon-btn { width: 44px; height: 44px; }
+  .platform-android .ph-desc { text-align: left; }
+
+  /* ---------- Вкладки и фильтры прокручиваются по горизонтали ---------- */
+  .platform-android .tabs { flex-wrap: nowrap; margin: 2px -16px 16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+  .platform-android .tab { flex: none; height: 34px; padding: 0 14px; }
+
+  /* ---------- Очередь и текст песни — на весь экран ---------- */
+  .platform-android #side-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    width: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: #141414;
+  }
+  .platform-android #side-panel .panel-head { padding: 8px 8px 8px 12px; }
+  /* Очередь открывается и из «Сейчас играет» — тогда весь каркас поднимается над ним. */
+  .platform-android #main-screen.panel-open { z-index: 51; }
+
+  /* ---------- Меню и окна — снизу экрана ---------- */
+  .platform-android #menu-root:has(.menu)::before { content: ""; position: fixed; inset: 0; z-index: 69; background: rgba(0, 0, 0, 0.5); }
+  .platform-android #menu-root .menu {
+    left: 0 !important;
+    right: 0;
+    top: auto !important;
+    bottom: 0;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    max-height: 72vh;
+    padding: 8px 8px 14px;
+    border-radius: 18px 18px 0 0;
+    border-bottom: 0;
+    animation: m-sheet 0.2s ease-out;
+  }
+  .platform-android #menu-root .menu-item { min-height: 48px; font-size: 15px; }
+  .platform-android .modal-backdrop { place-items: end center; padding: 0; }
+  .platform-android .modal {
+    width: 100% !important;
+    max-width: 100%;
+    max-height: 92vh;
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    animation: m-sheet 0.22s ease-out;
+  }
+  .platform-android .modal-head { padding: 14px 10px 4px 18px; }
+  .platform-android .modal-head h2 { font-size: 18px; }
+  .platform-android .modal-body { padding: 10px 18px 6px; }
+  .platform-android .modal-foot { flex-wrap: wrap; padding: 12px 18px 18px; }
+  .platform-android .modal-foot .btn { flex: 1 1 auto; }
+  @keyframes m-sheet { from { transform: translateY(40px); opacity: 0; } }
+
+  /* ---------- Уведомления — над мини-плеером ---------- */
+  .platform-android #toast-root { bottom: calc(var(--m-tabbar-h) + var(--m-mini-h) + 18px); width: calc(100% - 24px); }
+  .platform-android .toast { max-width: 100%; }
+
+  /* ---------- Экран входа ---------- */
+  .platform-android .login-card { width: auto; max-width: 100%; margin: 0 12px; padding: 26px 20px; }
+  .platform-android .login-actions { flex-direction: column; align-items: stretch; }
+  .platform-android .login-actions .btn { justify-content: center; }
+
+  /* ---------- Главная: «Настроить главную» — значком в углу блока Моей волны ---------- */
+  .platform-android .view-home:is([data-wave="card"], [data-wave="full"]) .home-head { top: 26px; right: 28px; }
+  .platform-android .view-home:is([data-wave="card"], [data-wave="full"]) .home-head .btn { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 50%; }
+  .platform-android .view-home:is([data-wave="card"], [data-wave="full"]) .home-head .btn > span:not(.icon) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .platform-android .home-head { margin: 8px 0 4px; }
+  .platform-android .home-greeting { font-size: 22px; }
+
+  /* ---------- Настройки ---------- */
+  .platform-android .view-settings { max-width: none; }
+  .platform-android .set-nav {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0 -16px;
+    padding: 8px 16px 10px;
+    overflow-x: auto;
+    background: var(--bg);
+    scrollbar-width: none;
+  }
+  .platform-android .set-nav-item { flex: none; height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; }
+  .platform-android .settings-group { margin-top: 22px; scroll-margin-top: 56px; }
+  .platform-android .setting-row { flex-wrap: wrap; gap: 10px 14px; padding: 14px 16px; }
+  .platform-android .setting-text { flex: 1 1 190px; }
+  .platform-android .setting-control { max-width: 100%; }
+  .platform-android .setting-control:has(> .select),
+  .platform-android .setting-control:has(> .inline-form),
+  .platform-android .setting-control:has(> .set-slider),
+  .platform-android .setting-control:has(> .seg),
+  .platform-android .setting-control:has(> .set-color-row),
+  .platform-android .setting-control:has(> .set-image) { flex: 1 1 100%; }
+  .platform-android .setting-control .select { width: 100%; min-width: 0; }
+  .platform-android .setting-control .seg { display: flex; flex-wrap: wrap; width: 100%; }
+  .platform-android .setting-control .seg > button { flex: 1 1 auto; height: auto; min-height: 36px; padding: 6px 12px; white-space: nowrap; }
+  .platform-android .setting-row.wide .setting-text,
+  .platform-android .setting-row.wide .setting-control { flex: none; }
+  .platform-android .inline-form { flex-wrap: wrap; }
+  .platform-android .inline-form .input { flex: 1 1 180px; width: auto; min-width: 0; }
+  .platform-android .account-card { flex-wrap: wrap; padding: 16px; }
+  .platform-android .account-card > .btn { margin-left: auto; }
+  .platform-android .account-card .account-actions { width: 100%; }
+  .platform-android .modal-profile .pf-left { width: 100%; }
+  .platform-android .modal-profile .pf-right { flex-basis: 100%; }
+
+  /* ---------- «Сейчас играет» ---------- */
+  .platform-android #fs-view .fs-top { height: 56px; padding: 6px 8px 0; }
+  .platform-android #fs-view .fs-top-left { flex: 1; align-items: center; order: 1; text-align: center; }
+  .platform-android #fs-view .fs-top-actions { display: contents; }
+  .platform-android #fs-view .fs-close { order: 0; }
+  .platform-android #fs-view .fs-settings-btn, .platform-android #fs-view .fs-video-btn { order: 2; }
+  .platform-android #fs-view .fs-lyrics-btn, .platform-android #fs-view .fs-screen-btn { display: none; }
+  .platform-android #fs-view:not(.m-lyrics) :is(.fs-tr-btn, .fs-lat-btn) { display: none; }
+  .platform-android #fs-view .fs-btn { width: 42px; height: 42px; background: transparent; backdrop-filter: none; }
+  .platform-android #fs-view .fs-source { max-width: 100%; font-size: 14px; }
+  .platform-android #fs-view .fs-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0 22px;
+    grid-template-columns: none;
+    grid-template-rows: none;
+  }
+  .platform-android #fs-view .fs-left {
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 18px;
+    min-height: 0;
+    padding: 0 0 22px;
+  }
+  .platform-android #fs-view .fs-art { width: min(100%, 48vh); margin: auto; }
+  .platform-android #fs-view .fs-info { flex: none; width: 100%; gap: 12px; }
+  .platform-android #fs-view .fs-title { font-size: 22px; }
+  .platform-android #fs-view .fs-artists { font-size: 16px; }
+  .platform-android #fs-view .fs-artists .link-btn { pointer-events: none; }
+  .platform-android #fs-view .fs-seek { grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 8px; }
+  .platform-android #fs-view .fs-controls { justify-content: space-between; gap: 4px; }
+  .platform-android #fs-view .fs-ctl { width: 52px; height: 52px; }
+  .platform-android #fs-view .fs-play { width: 70px; height: 70px; }
+  .platform-android #fs-view .m-np-actions { display: flex; justify-content: space-between; gap: 2px; margin-top: 2px; }
+  .platform-android #fs-view .m-np-act {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 6px 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .platform-android #fs-view .m-np-act.active { color: #fff; background: rgba(255, 255, 255, 0.12); }
+  .platform-android #fs-view .m-np-act span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .platform-android #fs-view .m-np-volume { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 0 2px; color: rgba(255, 255, 255, 0.72); }
+  .platform-android #fs-view .m-np-vol-btn { flex: none; width: 36px; height: 36px; color: inherit; }
+  .platform-android #fs-view .m-np-vol-range { height: 28px; }
+  .platform-android #fs-view .m-np-vol-val { flex: none; min-width: 44px; padding: 6px 4px; border: 0; border-radius: 8px; background: none; color: rgba(255, 255, 255, 0.6); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+  /* Обычный режим — обложка; «Текст» — строки песни над кнопками. */
+  .platform-android #fs-view .fs-right { display: none; }
+  .platform-android #fs-view.m-lyrics:not(.no-lyrics) .fs-main { flex-direction: column-reverse; justify-content: flex-end; }
+  .platform-android #fs-view.m-lyrics:not(.no-lyrics) .fs-right { display: block; flex: 1; min-height: 0; margin: 0 -6px; }
+  .platform-android #fs-view.m-lyrics:not(.no-lyrics) .fs-left { flex: none; justify-content: flex-end; }
+  .platform-android #fs-view.m-lyrics:not(.no-lyrics) .fs-art { display: none; }
+  .platform-android #fs-view .fs-lyrics { font-size: min(calc(var(--fs-size, 40px) * 0.66), 30px); }
+  .platform-android #fs-view .fs-lines { gap: calc(min(calc(var(--fs-size, 40px) * 0.66), 30px) * 0.4); padding-top: 22vh; }
+  .platform-android #fs-view .fs-lines:last-child { padding-bottom: 30vh; }
+  .platform-android #fs-view .fs-credits { padding-bottom: 30vh; }
+  .platform-android #fs-view .fs-plain { padding: 4vh 0 20vh; font-size: 18px; }
+  .platform-android #fs-view .fs-line:hover { opacity: max(0.14, calc(0.5 - var(--d) * 0.06)); }
+  .platform-android #fs-view .fs-line.active:hover { opacity: 1; }
+  .platform-android #fs-view .fs-resume { bottom: 12px; }
+  /* Кнопки прячутся без касаний только в режиме текста. */
+  .platform-android #fs-view:is(:not(.m-lyrics), .no-lyrics).idle .fs-hideable,
+  .platform-android #fs-view:is(:not(.m-lyrics), .no-lyrics).idle .fs-meta .fs-btn,
+  .platform-android #fs-view:is(:not(.m-lyrics), .no-lyrics).idle .fs-like,
+  .platform-android #fs-view:is(:not(.m-lyrics), .no-lyrics).idle .fs-top { opacity: 1; pointer-events: auto; }
+  .platform-android #fs-view:not(.m-lyrics) .fs-note { display: none; }
+  .platform-android #fs-view .fs-note { margin-top: 4px; }
+  .platform-android #fs-view.idle { cursor: auto; }
+  .platform-android #fs-view.no-cover:not(.m-lyrics) .fs-art { display: block; }
+}
+
+/* Телефон, повёрнутый горизонтально: обложка слева, кнопки справа. */
+@media (max-width: 899px) and (max-height: 500px) and (orientation: landscape) {
+  .platform-android #fs-view .fs-main { flex-direction: row; gap: 24px; }
+  .platform-android #fs-view .fs-left { flex-direction: row; align-items: center; padding-bottom: 10px; }
+  .platform-android #fs-view .fs-art { width: min(40vw, 62vh); margin: 0; }
+  .platform-android #fs-view .fs-info { flex: 1; }
+  .platform-android .page-header { flex-direction: row; text-align: left; }
+  .platform-android .ph-info { align-items: flex-start; }
+  .platform-android .ph-cover .cover { width: 140px; height: 140px; }
+}
+
+/* ---------- Загрузки: над мини-плеером во всю ширину ---------- */
+@media (max-width: 899px) {
+  .platform-android .dl-dock {
+    right: 10px;
+    left: 10px;
+    bottom: calc(var(--m-tabbar-h) + var(--m-mini-h) + 12px);
+    width: auto;
+    max-width: none;
+    max-height: 44vh;
+  }
+  .platform-android #toast-root { bottom: calc(var(--m-tabbar-h) + var(--m-mini-h) + 18px + var(--dl-h, 0px)); }
+  .platform-android .dl-head .icon-btn, .platform-android .dl-act { width: 40px; height: 40px; }
+  .platform-android .dl-act-slot { width: 40px; }
+  .platform-android .set-dl-btns { justify-content: flex-start; }
+}
+
+/* ---------- Стиль Sunshine на телефоне ----------
+   В remusic.css Sunshine рассчитан на окно компьютера: стеклянная карточка контента с отступом 28 px,
+   строка сверху 72 px, плеер 104 px с обложкой 84 px. На телефоне это сжимало контент, вылезало
+   за края и ломало мини-плеер. Здесь то же стекло, но в телефонной раскладке. */
+@media (max-width: 899px) {
+  body.platform-android.style-sunshine { --player-h: 0px; --topbar-h: 54px; --m-mini-h: 64px; }
+
+  /* Верх: логотип слева, аватар справа (как в других стилях). */
+  body.platform-android.style-sunshine #topbar { justify-content: flex-start; }
+  body.platform-android.style-sunshine #topbar .tb-spacer { display: block; }
+  body.platform-android.style-sunshine #topbar .tb-account { position: static; }
+  body.platform-android.style-sunshine #topbar .tb-account .avatar { width: 34px !important; height: 34px !important; }
+
+  /* Контент — прямо на фоне в цвет обложки, без карточки с отступами. */
+  body.platform-android.style-sunshine #content {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  body.platform-android.style-sunshine .home-head { margin: 8px 0 4px; flex-wrap: wrap; }
+  body.platform-android.style-sunshine .home-head-actions { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; }
+  /* Вкладки настроек: без тёмной полосы под ними — сами вкладки из стекла (читаются и поверх прокрутки). */
+  body.platform-android.style-sunshine .set-nav { background: transparent; backdrop-filter: none; }
+  body.platform-android.style-sunshine .set-nav-item {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.8);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(18px) saturate(1.6);
+  }
+  body.platform-android.style-sunshine .set-nav-item.active { border-color: transparent; background: rgba(255, 255, 255, 0.88); color: #121516; }
+  body.platform-android.style-sunshine .set-nav-item.active .icon { color: #121516; }
+  body.platform-android.style-sunshine #side-panel { background: #161a1b; }
+
+  /* Нижняя панель и мини-плеер — «жидкое стекло»: висят над контентом, он прокручивается под ними.
+     Стекло: размытие с насыщенностью, светлый блик по верхней кромке, тонкая светлая рамка. */
+  body.platform-android.style-sunshine { --m-tabbar-h: 64px; --m-dock: calc(var(--m-tabbar-h) + 12px); }
+  body.platform-android.style-sunshine #main-screen { position: relative; }
+  body.platform-android.style-sunshine #content { padding-bottom: calc(var(--m-dock) + var(--m-mini-h) + 12px); }
+  body.platform-android.style-sunshine #main-screen:has(#player.empty) #content { padding-bottom: calc(var(--m-dock) + 4px); }
+  body.platform-android.style-sunshine .m-tabbar,
+  body.platform-android.style-sunshine #player {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.07));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.32),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 0 20px rgba(255, 255, 255, 0.05),
+      0 18px 40px -14px rgba(0, 0, 0, 0.75);
+    -webkit-backdrop-filter: blur(22px) saturate(1.8);
+    backdrop-filter: blur(22px) saturate(1.8);
+  }
+  body.platform-android.style-sunshine .m-tabbar {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    z-index: 20;
+    padding: 0 6px;
+    border-radius: 999px;
+  }
+  body.platform-android.style-sunshine #player {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(var(--m-dock) + 8px);
+    z-index: 20;
+    margin: 0;
+  }
+  body.platform-android.style-sunshine .m-tab {
+    margin: 7px 0;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 10.5px;
+    transition: background 0.25s, color 0.25s, transform 0.15s;
+  }
+  body.platform-android.style-sunshine .m-tab:active { transform: scale(0.94); }
+  /* Выбранный раздел — светлая «линза» внутри стекла. */
+  body.platform-android.style-sunshine .m-tab.active {
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+  body.platform-android.style-sunshine .m-tab.active .icon { color: #fff; }
+  body.platform-android.style-sunshine #toast-root { bottom: calc(var(--m-dock) + var(--m-mini-h) + 22px + var(--dl-h, 0px)); }
+  body.platform-android.style-sunshine .dl-dock { bottom: calc(var(--m-dock) + var(--m-mini-h) + 16px); }
+
+  /* Мини-плеер: обложка с кольцом слева, ♡ ‹ ▶ › ✎ ровно по центру. */
+  body.platform-android.style-sunshine:not(.m-typing) #player:not(.empty) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 6px;
+  }
+  body.platform-android.style-sunshine #player { height: var(--m-mini-h); padding: 0 6px; border-radius: 26px; }
+  body.platform-android.style-sunshine #player .pb-left { grid-column: 1; gap: 0; min-width: 0; }
+  body.platform-android.style-sunshine #player :is(.pb-meta, .pb-more) { display: none; }
+  body.platform-android.style-sunshine #player .pb-center { grid-column: 2; }
+  body.platform-android.style-sunshine #player .sun-cover-wrap { width: 52px; height: 52px; }
+  body.platform-android.style-sunshine #player .sun-cover-wrap .pb-cover { width: 40px; height: 40px; }
+  body.platform-android.style-sunshine #player .sun-cover-wrap .pb-cover .cover,
+  body.platform-android.style-sunshine #player .sun-cover-wrap .pb-cover img { width: 40px !important; height: 40px !important; border-radius: 50% !important; }
+  body.platform-android.style-sunshine #player .pb-controls { gap: 4px; }
+  body.platform-android.style-sunshine #player .pb-controls .icon-btn { width: 38px; height: 38px; }
+  body.platform-android.style-sunshine #player .pb-prev { display: inline-grid; }
+  body.platform-android.style-sunshine #player .pb-controls .pb-play { width: 54px !important; height: 40px !important; border-radius: 14px !important; }
+  body.platform-android.style-sunshine #player .pb-play .icon { width: 22px; height: 22px; }
+}

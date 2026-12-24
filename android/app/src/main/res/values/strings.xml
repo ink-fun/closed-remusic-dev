@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ReMusic</string>
+    <string name="launcher_name">ReMusic</string>
+    <string name="login_title">Вход в Яндекс</string>
+    <string name="yt_check_title">Проверка YouTube</string>
+    <string name="channel_playback">Воспроизведение</string>
+    <string name="channel_playback_desc">Трек и кнопки управления в шторке и на экране блокировки</string>
+    <string name="action_prev">Предыдущий трек</string>
+    <string name="action_play">Играть</string>
+    <string name="action_pause">Пауза</string>
+    <string name="action_next">Следующий трек</string>
+    <string name="no_browser">Нет приложения, чтобы открыть ссылку</string>
+    <string name="share_log">Журнал приложения</string>
+    <string name="no_share">Нет приложения, чтобы отправить журнал</string>
+    <string name="copied">Скопировано</string>
+</resources>

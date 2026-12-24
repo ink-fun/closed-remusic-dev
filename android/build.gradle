@@ -1,0 +1,4 @@
+// ReMusic для Android. Сборка: node scripts/build-android.js (из корня проекта).
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+test/out/
+*.log
+# Android: сборка, локальные пути и ключ подписи (ключ храните отдельно!)
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/www/
+android/local.properties
+android/signing/
+build/cache/

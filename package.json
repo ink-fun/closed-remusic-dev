@@ -1,0 +1,70 @@
+{
+  "name": "yandex-remusic",
+  "productName": "ReMusic",
+  "version": "1.5.1",
+  "description": "ReMusic — неофициальный музыкальный клиент: Яндекс Музыка, Spotify, SoundCloud и другие",
+  "main": "src/main/main.js",
+  "author": "ReMusic",
+  "license": "MIT",
+  "private": true,
+  "keywords": [
+    "yandex-music",
+    "music-player",
+    "electron"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "node scripts/build.js",
+    "dist:win": "node scripts/build.js win32",
+    "dist:linux": "node scripts/build.js linux",
+    "dist:mac": "node scripts/build.js darwin",
+    "dist:setup": "node scripts/build-setup.js",
+    "dist:exe": "node scripts/build-exe.js",
+    "dist:portable": "node scripts/build-exe.js portable",
+    "test": "node test/e2e.js",
+    "dist:installer": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "45.2.1",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "app.yrm.remusic",
+    "productName": "ReMusic",
+    "directories": {
+      "output": "dist/nsis"
+    },
+    "files": [
+      "package.json",
+      "src/**/*",
+      "!src/android/**",
+      "build/icon.png"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "artifactName": "ReMusic-${version}-win-full-setup.exe"
+    }
+  },
+  "dependencies": {
+    "@audio/decode": "^4.4.0",
+    "@audio/resample-sinc": "^1.4.0",
+    "fft.js": "^4.0.4",
+    "onnxruntime-node": "^1.31.1"
+  }
+}

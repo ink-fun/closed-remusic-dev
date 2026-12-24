@@ -1,0 +1,79 @@
+/* Окно «летающего текста» поверх всех окон: фон прозрачный, мышь проходит насквозь. */
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  cursor: default;
+}
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.float-lyrics {
+  --fl-size: 20px;
+  --fl-color: #fff;
+  --box-h: 134px;
+  --pad: 8px;
+  --lift: 0px;
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: var(--pad);
+  height: var(--box-h);
+  box-sizing: border-box;
+  overflow: hidden;
+  opacity: 0;
+  transform: translate3d(0, calc(-1 * var(--lift)), 0);
+  transition: opacity 0.5s ease, transform 0.45s cubic-bezier(0.22, 0.8, 0.25, 1);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 36%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 36%, #000 84%, transparent 100%);
+}
+.float-lyrics.show { opacity: 1; }
+.float-lyrics.show.paused { opacity: 0.5; }
+
+.fl-stack {
+  position: relative;
+  font-size: var(--fl-size);
+  transition: transform 0.65s cubic-bezier(0.22, 0.8, 0.25, 1);
+  will-change: transform;
+}
+.fl-line {
+  padding: 3px 0;
+  color: var(--fl-color);
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: -0.005em;
+  text-align: right;
+  overflow-wrap: anywhere;
+  /* Без подложки текст лежит прямо на чужих окнах — тень держит его читаемым и на светлом. */
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 3px rgba(0, 0, 0, 0.9), 0 0 1px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  transform: scale(0.92);
+  transform-origin: right center;
+  transition: opacity 0.55s ease, transform 0.55s ease, filter 0.55s ease;
+}
+.float-lyrics[data-side="left"] .fl-line { text-align: left; transform-origin: left center; }
+.fl-line.active { opacity: 1; transform: none; }
+.fl-line.past { opacity: 0.38; filter: blur(0.6px); }
+.fl-line.next { opacity: 0.5; }
+.fl-line.far { opacity: 0; }
+.fl-line.gap { letter-spacing: 0.3em; }
+
+.float-lyrics.with-bg {
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: rgba(14, 14, 18, 0.74);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.float-lyrics.with-bg .fl-line { text-shadow: none; }
+.float-lyrics.with-bg .fl-line.past { opacity: 0.3; }
+.float-lyrics.with-bg .fl-line.far { opacity: 0; }
+
+/* Подстрочник — перевод строки на язык интерфейса */
+.fl-line .ly-main, .fl-line .ly-sub { display: block; }
+.fl-line .ly-sub { margin-top: 1px; font-size: 0.68em; font-weight: 600; opacity: 0.8; }

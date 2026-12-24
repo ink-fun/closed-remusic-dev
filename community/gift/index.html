@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Плейлист в подарок · ReMusic</title>
+<meta name="description" content="Вам подарили плейлист. Откройте треки в своём музыкальном сервисе.">
+<meta property="og:title" content="Вам подарили плейлист 🎁">
+<meta property="og:description" content="Откройте треки в Яндекс Музыке, Spotify, Apple Music, YouTube или SoundCloud">
+<style>
+  :root { color-scheme: dark; --bg: #0b0a12; --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.1); --text: #fff; --muted: rgba(255,255,255,.62); --accent: #b892ff; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  html, body { margin: 0; min-height: 100%; color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body::before { content: ""; position: fixed; inset: -20%; z-index: -1; background:
+    radial-gradient(40% 40% at 20% 10%, rgba(255, 77, 141, .45), transparent 70%),
+    radial-gradient(40% 45% at 90% 20%, rgba(139, 92, 255, .5), transparent 70%),
+    radial-gradient(45% 45% at 50% 100%, rgba(60, 198, 255, .35), transparent 70%); filter: blur(40px); }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 18px 60px; }
+  .hero { display: flex; gap: 22px; align-items: center; margin-bottom: 22px; }
+  .collage { flex: none; display: grid; grid-template-columns: 1fr 1fr; width: 156px; height: 156px; border-radius: 26px; overflow: hidden; background: var(--card); box-shadow: 0 30px 70px -25px rgba(0,0,0,.8); }
+  .collage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .collage.one { grid-template-columns: 1fr; }
+  .kicker { color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  h1 { margin: 6px 0 6px; font-size: clamp(28px, 6vw, 42px); line-height: 1.05; letter-spacing: -.02em; }
+  .from { color: var(--muted); }
+  .note { position: relative; margin: 0 0 22px; padding: 18px 20px 18px 52px; border-radius: 20px; background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.04)); border: 1px solid var(--line); white-space: pre-wrap; font-size: 16px; }
+  .note::before { content: "🎁"; position: absolute; left: 18px; top: 16px; font-size: 22px; }
+  .open-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; color: var(--muted); font-size: 13px; }
+  .open-in button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 99px; padding: 7px 13px; font: inherit; cursor: pointer; }
+  .open-in button.on { background: #fff; color: #111; border-color: #fff; }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  li a { display: grid; grid-template-columns: 26px 48px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; color: inherit; text-decoration: none; }
+  li a:hover { background: var(--card); }
+  .n { color: var(--muted); font-size: 12px; text-align: right; }
+  .cv { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--card); }
+  .t { min-width: 0; display: flex; flex-direction: column; }
+  .t b, .t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .t span { color: var(--muted); font-size: 13px; }
+  .go { color: var(--muted); font-size: 12px; }
+  .empty { padding: 60px 0; text-align: center; color: var(--muted); }
+  footer { margin-top: 34px; color: var(--muted); font-size: 12.5px; text-align: center; }
+  footer a { color: var(--accent); }
+  @media (max-width: 520px) { .hero { flex-direction: column; align-items: flex-start; } li a { grid-template-columns: 44px minmax(0,1fr); } .n, .go { display: none; } .cv { width: 44px; height: 44px; } }
+</style>
+</head>
+<body>
+<main id="app"><div class="empty">Открываю подарок…</div></main>
+<script>
+(async function () {
+  const app = document.getElementById('app');
+  const el = (tag, attrs, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+    }
+    for (const c of kids.flat()) if (c !== null && c !== undefined) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+    return e;
+  };
+  // Данные — в самой ссылке после # (сжатый JSON), на сервер ничего не уходит.
+  async function decode(hash) {
+    const b64 = hash.replace(/^#/, '').replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return JSON.parse(await new Response(stream).text());
+  }
+  let d;
+  try {
+    d = await decode(location.hash);
+  } catch (e) {
+    app.replaceChildren(el('div', { class: 'empty' }, 'Ссылка на подарок повреждена — попросите прислать её ещё раз.'));
+    return;
+  }
+  const cover = (c, size) => (c ? 'https://' + String(c).replace(/^https?:\/\//, '').replace('%%', size + 'x' + size) : '');
+  const tracks = Array.isArray(d.k) ? d.k : [];
+  const SERVICES = [
+    ['yandex', 'Яндекс Музыка'], ['spotify', 'Spotify'], ['apple', 'Apple Music'], ['ytm', 'YouTube Music'], ['soundcloud', 'SoundCloud'],
+  ];
+  let svc = 'yandex';
+  try { svc = localStorage.getItem('remusic.gift.svc') || svc; } catch (e) { /* без хранилища */ }
+  const q = (t) => encodeURIComponent((t[1] ? t[1] + ' ' : '') + t[0]);
+  const linkFor = (t) => {
+    if (svc === 'yandex') return t[2] ? 'https://music.yandex.ru/track/' + t[2] : 'https://music.yandex.ru/search?text=' + q(t);
+    if (svc === 'spotify') return 'https://open.spotify.com/search/' + q(t);
+    if (svc === 'apple') return 'https://music.apple.com/search?term=' + q(t);
+    if (svc === 'ytm') return 'https://music.youtube.com/search?q=' + q(t);
+    return 'https://soundcloud.com/search?q=' + q(t);
+  };
+  const list = el('ol');
+  const paintList = () => list.replaceChildren(...tracks.map((t, i) => el('li', null, el('a', { href: linkFor(t), target: '_blank', rel: 'noopener' },
+    el('span', { class: 'n' }, String(i + 1)),
+    t[4] ? el('img', { class: 'cv', src: cover(t[4], 100), alt: '', loading: 'lazy' }) : el('span', { class: 'cv' }),
+    el('span', { class: 't' }, el('b', null, t[0] || ''), el('span', null, t[1] || '')),
+    el('span', { class: 'go' }, (SERVICES.find((s) => s[0] === svc) || [0, ''])[1] + ' ↗')))));
+  const chooser = el('div', { class: 'open-in' }, 'Открывать в:', SERVICES.map(([id, name]) => el('button', {
+    type: 'button', class: id === svc ? 'on' : '', onclick: (e) => {
+      svc = id;
+      try { localStorage.setItem('remusic.gift.svc', id); } catch (x) { /* ignore */ }
+      chooser.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget));
+      paintList();
+    },
+  }, name)));
+  const covers = tracks.map((t) => t[4]).filter(Boolean).slice(0, 4);
+  const collage = el('div', { class: 'collage' + (covers.length < 4 ? ' one' : '') }, (covers.length >= 4 ? covers : covers.slice(0, 1)).map((c) => el('img', { src: cover(c, 200), alt: '' })));
+  document.title = (d.t || 'Плейлист') + ' · подарок';
+  app.replaceChildren(
+    el('div', { class: 'hero' }, collage, el('div', null,
+      el('div', { class: 'kicker' }, 'Плейлист в подарок'),
+      el('h1', null, d.t || 'Плейлист'),
+      el('div', { class: 'from' }, (d.f ? 'от ' + d.f + ' · ' : '') + tracks.length + ' ' + (tracks.length % 10 === 1 && tracks.length % 100 !== 11 ? 'трек' : tracks.length % 10 >= 2 && tracks.length % 10 <= 4 && (tracks.length % 100 < 12 || tracks.length % 100 > 14) ? 'трека' : 'треков')))),
+    ...(d.m ? [el('div', { class: 'note' }, d.m)] : []),
+    chooser,
+    list,
+    el('footer', null, 'Собрано в ReMusic · ', el('a', { href: 'https://github.com/ink-fun/yandex-remusic', target: '_blank', rel: 'noopener' }, 'github.com/ink-fun/yandex-remusic')));
+  paintList();
+})();
+</script>
+</body>
+</html>

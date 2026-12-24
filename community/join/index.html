@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Слушать вместе · ReMusic</title>
+<meta property="og:title" content="Залетай слушать музыку вместе 🎧">
+<meta property="og:description" content="Комната ReMusic: у всех синхронно играет одно и то же">
+<style>
+  :root { color-scheme: dark; }
+  html { background: #0b0a12; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; color: #fff; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body::before { content: ""; position: fixed; inset: -20%; z-index: -1; filter: blur(40px); background:
+    radial-gradient(40% 40% at 25% 20%, rgba(139, 92, 255, .55), transparent 70%),
+    radial-gradient(45% 45% at 80% 80%, rgba(60, 198, 255, .4), transparent 70%); }
+  main { width: min(440px, calc(100vw - 32px)); padding: 32px 28px; border-radius: 28px; text-align: center; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 40px 90px -30px rgba(0,0,0,.8); }
+  h1 { margin: 0 0 6px; font-size: 28px; }
+  p { margin: 0 0 18px; color: rgba(255,255,255,.7); }
+  .code { margin: 10px 0 20px; font-size: 44px; font-weight: 900; letter-spacing: .2em; }
+  a.btn, button { display: inline-block; margin: 4px; padding: 12px 20px; border: 0; border-radius: 99px; background: #fff; color: #111; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+  button.ghost { background: rgba(255,255,255,.14); color: #fff; }
+  small { display: block; margin-top: 16px; color: rgba(255,255,255,.5); }
+  small a { color: #c9b4ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Слушать вместе 🎧</h1>
+  <p>Вас зовут в комнату ReMusic — у всех синхронно играет одно и то же.</p>
+  <div class="code" id="code">——</div>
+  <a class="btn" id="open" href="#">Открыть в ReMusic</a>
+  <button class="ghost" id="copy" type="button">Скопировать код</button>
+  <small>Нет ReMusic? Скачайте на <a href="https://github.com/ink-fun/yandex-remusic" target="_blank" rel="noopener">github.com/ink-fun/yandex-remusic</a>, затем нажмите на плеере «Слушать вместе» и введите код.</small>
+</main>
+<script>
+  const code = (location.hash.slice(1) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  document.getElementById('code').textContent = code || '——';
+  const link = 'remusic://join/' + code;
+  document.getElementById('open').href = link;
+  document.getElementById('copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(code);
+  if (code) setTimeout(() => { location.href = link; }, 400);
+</script>
+</body>
+</html>
