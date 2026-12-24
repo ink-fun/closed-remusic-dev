@@ -567,7 +567,7 @@ body.style-sunshine:not(.platform-android) .tb-account:hover { background: trans
 .style-sunshine .pb-left .pb-more:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.1); }
 .style-sunshine .player.empty .pb-more { visibility: hidden; }
 .style-sunshine .pb-right { justify-content: flex-end; }
-.style-sunshine .pb-seek, .style-sunshine .pb-dislike,
+.style-sunshine .pb-seek, .style-sunshine .pb-left .pb-dislike,
 .style-sunshine .pb-version, .style-sunshine .pb-right [data-panel="queue"], .style-sunshine .pb-right .pb-fs,
 .style-sunshine .pb-right .icon-btn[aria-label="Таймер сна"], .style-sunshine .pb-badge, .style-sunshine .pb-left .pb-like { display: none !important; }
 body:not(.style-sunshine) .sun-cover-wrap { display: contents; }

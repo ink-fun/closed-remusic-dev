@@ -116,6 +116,7 @@
     motion: 'bouncy',
     // Интро при запуске (intro.js): ночное небо, звезда и цветок ReMusic.
     intro: true,
+    introSound: true,
   };
   const clone = (v) => {
     if (Array.isArray(v)) return v.map(clone);

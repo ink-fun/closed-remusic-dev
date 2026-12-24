@@ -7,7 +7,8 @@
  *
  * Играет поверх загружающегося приложения и ничего не задерживает: любой клик или клавиша плавно
  * пропускает его. Выключается в настройках (ключ intro), не играет при «уменьшении движения» и под
- * автотестами (navigator.webdriver). Звука нет. Сцена — один canvas 2D: тяжёлые слои (холмы, деревья)
+ * автотестами (navigator.webdriver). Звук — три коротких файла (sounds/), их запускает время самой заставки.
+ * Сцена — один canvas 2D: тяжёлые слои (холмы, деревья)
  * рисуются один раз в небольшие буферы, в кадре только склейка и пара десятков светящихся точек.
  * Всё созданное освобождается по окончании.
  */
@@ -478,6 +479,89 @@
     return ['main-screen', 'login-screen'].map((id) => document.getElementById(id)).filter(Boolean);
   }
 
+  // ---------- Звук ----------
+  // Три файла на три момента: ночь со звёздами, полёт звезды в камеру, удар с цветком и названием. Каждый стартует
+  // по времени заставки, а не по часам: даже если кадры подтормозили при загрузке, удар совпадёт со вспышкой.
+  // Тональность — ре мажор: «Re» в названии это и есть нота ре.
+
+  const CUES = [['night', 0], ['fly', T.goA], ['bloom', T.hit]];
+  const FADE = 0.45; // за столько секунд звук уходит при пропуске
+
+  /** Громкость как у музыки (квадратичная шкала плеера); 0 — без звука. */
+  function soundLevel() {
+    if (settings.get('introSound') === false || settings.get('muted')) return 0;
+    const v = Number(settings.get('volume'));
+    return Number.isFinite(v) ? clamp01(v) ** 2 : 0;
+  }
+  const musicOn = () => !!(V.player && V.player.audio && !V.player.paused);
+
+  function openSound() {
+    const level = soundLevel();
+    if (!level || musicOn()) return null; // уже играет музыка — заставка молчит
+    const cues = CUES.map(([name, at]) => {
+      const a = new Audio(`sounds/intro-${name}.ogg`);
+      a.preload = 'auto';
+      a.volume = level;
+      return { name, at, a, started: -1 };
+    });
+    // Окно свернули — картинка стоит, звук тоже.
+    const off = bus.on('perf:visibility', (hidden) => {
+      for (const c of cues) {
+        if (c.started < 0 || c.a.ended) continue;
+        if (hidden) c.a.pause();
+        else c.a.play().catch(() => {});
+      }
+    });
+    return { level, k: 1, fadeAt: -1, cues, offs: [off] };
+  }
+
+  function closeSound(snd) {
+    if (!snd) return;
+    for (const off of snd.offs) off();
+    snd.offs = [];
+    for (const c of snd.cues) {
+      c.a.pause();
+      c.a.removeAttribute('src');
+      c.a.load();
+    }
+    snd.cues = [];
+  }
+
+  function paintSound(st, t) {
+    const snd = st.sound;
+    if (!snd) return;
+    if (snd.fadeAt < 0 && (st.skipAt >= 0 || musicOn())) snd.fadeAt = t;
+    if (snd.fadeAt >= 0) {
+      snd.k = 1 - clamp01((t - snd.fadeAt) / FADE);
+      for (const c of snd.cues) c.a.volume = snd.level * snd.k;
+      if (snd.k <= 0) {
+        closeSound(snd);
+        st.sound = null;
+      }
+      return;
+    }
+    for (const c of snd.cues) {
+      if (c.started >= 0 || t < c.at) continue;
+      c.started = t;
+      c.a.play().catch(() => {}); // нет звукового устройства — заставка идёт молча
+    }
+  }
+
+  /** Заставка кончилась: последний аккорд дозвучит под меню и освободит файлы сам. */
+  function releaseSound(st) {
+    const snd = st.sound;
+    st.sound = null;
+    if (!snd) return;
+    const tail = snd.cues.find((c) => c.name === 'bloom' && c.started >= 0 && !c.a.ended);
+    if (!tail) {
+      closeSound(snd);
+      return;
+    }
+    tail.a.addEventListener('ended', () => closeSound(snd), { once: true });
+    // Включили музыку, пока он звучит, — не мешаем.
+    snd.offs.push(bus.on('player:state', () => { if (musicOn()) closeSound(snd); }));
+  }
+
   /** Запуск интро. Возвращает Promise, который выполняется, когда меню снова видно. */
   function play() {
     if (cur) return cur.done;
@@ -515,6 +599,7 @@
       W: 0, H: 0, s: 1, scene: null, sprites: null,
     };
     st.done = new Promise((resolve) => { st.resolve = resolve; });
+    st.sound = openSound();
     cur = st;
 
     st.sprites = {
@@ -586,6 +671,7 @@
     const dt = st.last ? Math.min(0.05, Math.max(0, (ts - st.last) / 1000)) : 0;
     st.last = ts;
     st.t += dt;
+    paintSound(st, st.t);
     paint(st);
     if (st.finished) return;
     st.raf = requestAnimationFrame((x) => frame(st, x));
@@ -640,6 +726,8 @@
       el.style.removeProperty('opacity');
       el.style.removeProperty('scale');
     }
+    if (st.skipAt >= 0) closeSound(st.sound);
+    else releaseSound(st);
     freeScene(st);
     for (const cv of Object.values(st.sprites || {})) {
       cv.width = 0;
@@ -1010,15 +1098,19 @@
 
   // ---------- Настройки ----------
 
-  /** Строка для экрана настроек: переключатель и «Посмотреть». row — функция строки из settings.js. */
-  function settingsRow(row) {
+  /** Строки для экрана настроек: переключатель с «Посмотреть» и звук. row — функция строки из settings.js. */
+  function settingsRows(row) {
     const C = V.C;
     const ui = V.ui;
     const toggle = C.toggle(enabled(), (v) => settings.set('intro', v), 'Интро при запуске');
     const watch = ui.button('Посмотреть', 'play', () => play());
     watch.classList.add('intro-watch');
-    return row('Интро при запуске', 'Ночное небо, звезда и цветок ReMusic, пока приложение загружается. Любой клик или клавиша его пропускает',
-      ui.h('div', { class: 'intro-set' }, watch, toggle));
+    return [
+      row('Интро при запуске', 'Ночное небо, звезда и цветок ReMusic, пока приложение загружается. Любой клик или клавиша его пропускает',
+        ui.h('div', { class: 'intro-set' }, watch, toggle)),
+      row('Звук интро', 'Громкость как у музыки. Если музыка уже играет, интро молчит',
+        C.toggle(settings.get('introSound') !== false, (v) => settings.set('introSound', v), 'Звук интро'), { sub: true }),
+    ];
   }
 
   V.intro = {
@@ -1029,7 +1121,9 @@
     playing: () => !!cur,
     time: () => (cur ? cur.t : -1),
     enabled,
-    settingsRow,
+    settingsRows,
+    /** Для проверок: что и когда зазвучало. */
+    sound: () => (cur && cur.sound ? { level: cur.sound.level * cur.sound.k, cues: cur.sound.cues.map((c) => ({ name: c.name, at: c.at, started: c.started, now: c.a.currentTime, paused: c.a.paused, error: c.a.error && c.a.error.message })) } : null),
   };
 
   // При каждом запуске, пока приложение загружается под ним.

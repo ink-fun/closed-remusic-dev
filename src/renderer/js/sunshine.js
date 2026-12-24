@@ -165,7 +165,8 @@
       }
     }, true);
 
-    // Действия над треком: плейлист справа, подмена рядом с меню слева.
+    // «Нравится» и «не нравится» обрамляют кнопки управления, подмена — рядом с меню слева.
+    // «В плейлист» на компьютере живёт в меню «⋯», на телефоне остаётся в мини-плеере.
     const controls = player.querySelector('.pb-controls');
     const addBtn = ui.iconButton('queueAdd', 'Добавить в плейлист', (e) => {
       if (p.current && V.C && V.C.playlistSubmenu && !p.current.external) ui.menu(e.currentTarget, V.C.playlistSubmenu(p.current));
@@ -182,19 +183,27 @@
       if (!controls) return;
       if (isOn()) {
         const like = player.querySelector('.pb-like');
+        const dislike = player.querySelector('.pb-dislike');
         const left = player.querySelector('.pb-left');
         if (V.isAndroid && matchMedia('(max-width: 900px)').matches) {
           // Телефонный мини-плеер сохраняет собственный компактный порядок.
           const shuffle = player.querySelector('.pb-shuffle');
           controls.prepend(...[like, addBtn, editBtn, shuffle].filter(Boolean));
         } else {
-          right.prepend(...[viz, like, addBtn].filter(Boolean));
+          addBtn.remove();
+          if (like) controls.prepend(like);
+          if (dislike) {
+            controls.append(dislike);
+            ui.setIcon(dislike, 'heartCrack', 20); // пара к сердечку; в других стилях — свой значок
+          }
           if (left) left.append(editBtn);
         }
       } else {
         // Убираем Sunshine-действия из общей раскладки других стилей.
         addBtn.remove();
         editBtn.remove();
+        const dislike = player.querySelector('.pb-dislike');
+        if (dislike) ui.setIcon(dislike, 'ban', 18);
       }
     };
     arrange();
