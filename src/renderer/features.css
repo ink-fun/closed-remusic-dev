@@ -373,8 +373,6 @@ body.rn-picking #main-screen, body.rn-picking #main-screen * { cursor: crosshair
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 .ym-moods > * { flex: none; }
 /* Края списка гаснут, пока в ту сторону есть ещё варианты. */
